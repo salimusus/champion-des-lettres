@@ -1,1 +1,1517 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#667eea">
+    <title>Champion des Lettres v2 - Avec Voix Rigolote !</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
 
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Comic Neue', 'Comic Sans MS', 'Segoe UI Emoji', 'Poppins', cursive;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            position: absolute;
+            animation: fall 3s linear forwards;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        .game-container {
+            max-width: 700px;
+            width: 100%;
+            background: rgba(255,255,255,0.96);
+            border-radius: 65px;
+            padding: 20px 18px 30px;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        /* ====== ÉCRAN DE PERMISSION AUDIO ====== */
+        .permission-screen {
+            background: linear-gradient(135deg, #ffffff, #f0f3ff);
+            border-radius: 40px;
+            padding: 25px 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+
+        .permission-screen.hidden {
+            display: none;
+        }
+
+        .permission-screen h2 {
+            color: #2c3e66;
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+
+        .permission-screen p {
+            color: #444;
+            font-size: 1rem;
+            margin: 10px 0;
+            line-height: 1.5;
+        }
+
+        .permission-icon {
+            font-size: 4rem;
+            margin: 10px 0;
+            animation: bounce 1s infinite;
+        }
+
+        .btn-permission {
+            background: #00b894;
+            color: white;
+            border: none;
+            border-radius: 60px;
+            padding: 18px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #008f6b;
+            margin: 15px 0;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .btn-permission:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #008f6b;
+        }
+
+        .btn-permission.refuse {
+            background: #95a5a6;
+            box-shadow: 0 6px 0 #7f8c8d;
+        }
+
+        .help-box {
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            border-radius: 15px;
+            padding: 12px;
+            margin: 15px 0;
+            font-size: 0.9rem;
+            color: #856404;
+            text-align: left;
+        }
+
+        .help-box strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 1rem;
+        }
+
+        .help-box ol {
+            padding-left: 20px;
+            margin-top: 8px;
+        }
+
+        .help-box li {
+            margin: 5px 0;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            padding: 8px 15px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .status-indicator.ok {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-indicator.warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-indicator.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* ====== INTERFACE DE JEU ====== */
+        .players-status {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 20px;
+        }
+
+        .player-card {
+            background: #2c3e66;
+            border-radius: 30px;
+            padding: 8px 10px;
+            text-align: center;
+            flex: 1 1 calc(25% - 8px);
+            min-width: 75px;
+            max-width: 110px;
+            transition: all 0.2s;
+        }
+
+        .player-card.active {
+            background: #f9ca24;
+            transform: scale(1.08);
+            box-shadow: 0 0 0 3px white, 0 5px 15px rgba(0,0,0,0.3);
+            z-index: 2;
+        }
+
+        .player-card.eliminated {
+            background: #7f8c8d;
+            opacity: 0.6;
+            filter: grayscale(0.3);
+        }
+
+        .player-card.eliminated .player-name {
+            text-decoration: line-through;
+        }
+
+        .player-name {
+            font-size: 0.95rem;
+            font-weight: bold;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            line-height: 1.2;
+            flex-wrap: wrap;
+        }
+
+        .player-name .emoji-icon {
+            font-size: 1.1rem;
+        }
+
+        .player-score {
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: #F39C12;
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 40px;
+            margin-top: 4px;
+            color: #2c3e66;
+        }
+
+        .eliminated-badge {
+            font-size: 0.7rem;
+            background: #e74c3c;
+            border-radius: 20px;
+            padding: 2px 8px;
+            margin-top: 5px;
+            color: white;
+        }
+
+        .game-panel {
+            background: #F0F3FF;
+            border-radius: 55px;
+            padding: 20px 15px;
+            margin: 15px 0;
+            box-shadow: inset 0 1px 6px #ccc, 0 12px 18px rgba(0,0,0,0.1);
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2c3e66;
+            margin-bottom: 10px;
+        }
+
+        .current-letter {
+            font-size: 6rem;
+            font-weight: 900;
+            background: #ff7675;
+            color: white;
+            display: inline-block;
+            width: 150px;
+            padding: 15px;
+            border-radius: 80px;
+            margin: 10px 0;
+            text-shadow: 4px 4px 0 #d63031;
+            box-shadow: 0 8px 0 #b33939;
+        }
+
+        .turn-indicator {
+            background: #f9ca24;
+            border-radius: 50px;
+            padding: 12px;
+            margin: 15px auto;
+            font-size: 1.4rem;
+            font-weight: bold;
+            display: inline-block;
+            width: 80%;
+        }
+
+        /* Zone audio */
+        .audio-section {
+            background: linear-gradient(135deg, #a8e6cf, #d4edda);
+            border-radius: 50px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+
+        .audio-section.disabled {
+            background: linear-gradient(135deg, #ecf0f1, #bdc3c7);
+            opacity: 0.6;
+        }
+
+        .mic-button {
+            background: #e74c3c;
+            border: none;
+            border-radius: 100px;
+            width: 100px;
+            height: 100px;
+            font-size: 3rem;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #c0392b;
+            transition: 0.05s linear;
+            margin: 10px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mic-button:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 3px 0 #c0392b;
+        }
+
+        .mic-button:disabled {
+            background: #95a5a6;
+            box-shadow: 0 8px 0 #7f8c8d;
+            cursor: not-allowed;
+        }
+
+        .mic-button.recording {
+            background: #2ecc71;
+            box-shadow: 0 8px 0 #27ae60;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .audio-status {
+            font-size: 1rem;
+            margin: 10px 0;
+            padding: 8px;
+            border-radius: 40px;
+            background: white;
+        }
+
+        .recognized-text {
+            background: #fff3cd;
+            padding: 12px;
+            border-radius: 50px;
+            margin: 10px 0;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #856404;
+        }
+
+        .answer-input-container {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .answer-input {
+            flex: 2;
+            min-width: 180px;
+            padding: 15px;
+            font-size: 1.1rem;
+            border: 3px solid #6c5ce7;
+            border-radius: 60px;
+            font-family: inherit;
+            text-align: center;
+            background: white;
+        }
+
+        .buttons-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-answer {
+            background: #00b894;
+            color: white;
+            border: none;
+            border-radius: 60px;
+            padding: 12px 20px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #008f6b;
+        }
+
+        .btn-answer:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #008f6b;
+        }
+
+        .btn-skip {
+            background: #e74c3c;
+            box-shadow: 0 5px 0 #c0392b;
+        }
+
+        .feedback-area {
+            background: #dfe6e9;
+            border-radius: 50px;
+            padding: 15px;
+            font-size: 1rem;
+            font-weight: bold;
+            margin-top: 15px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .next-round-btn {
+            background: #6c5ce7;
+            color: white;
+            border: none;
+            border-radius: 60px;
+            padding: 14px 25px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 15px;
+            width: 90%;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #4a3a9e;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @keyframes bounce {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .bounce-effect {
+            animation: bounce 0.3s ease-out;
+        }
+
+        .shake-effect {
+            animation: shakeAnim 0.2s ease-in-out 0s 2;
+        }
+
+        @keyframes shakeAnim {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+            100% { transform: translateX(0); }
+        }
+
+        .mic-info-banner {
+            background: #fff3cd;
+            border-radius: 30px;
+            padding: 10px 15px;
+            margin: 10px 0;
+            font-size: 0.85rem;
+            color: #856404;
+            border: 2px dashed #ffc107;
+        }
+
+        .mic-info-banner.success {
+            background: #d4edda;
+            color: #155724;
+            border-color: #28a745;
+        }
+
+        .mic-info-banner.error {
+            background: #f8d7da;
+            color: #721c24;
+            border-color: #dc3545;
+        }
+
+        @media (max-width: 550px) {
+            .current-letter { font-size: 4rem; width: 110px; }
+            .turn-indicator { font-size: 1rem; }
+            .player-name { font-size: 0.8rem; }
+            .player-name .emoji-icon { font-size: 0.95rem; }
+            .player-score { font-size: 1rem; padding: 2px 8px; }
+            .player-card { padding: 6px 8px; flex: 1 1 calc(33% - 6px); min-width: 70px; }
+            .mic-button { width: 80px; height: 80px; font-size: 2.2rem; }
+            .game-container { border-radius: 40px; padding: 15px 12px 20px; }
+            .permission-screen { border-radius: 30px; padding: 20px 15px; }
+            .permission-screen h2 { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container" id="gameApp">
+
+    <!-- ============ ÉCRAN DEMANDE PERMISSION AUDIO ============ -->
+    <div class="permission-screen" id="permissionScreen">
+        <div class="permission-icon">🎤</div>
+        <h2>Autorisation du microphone</h2>
+        <p>Pour jouer avec ta voix, le jeu a besoin d'accéder au microphone de la tablette.</p>
+
+        <div id="contextStatus"></div>
+
+        <button class="btn-permission" id="askPermissionBtn">
+            ✅ AUTORISER LE MICROPHONE
+        </button>
+
+        <button class="btn-permission refuse" id="skipPermissionBtn">
+            ⌨️ Jouer sans micro (clavier seulement)
+        </button>
+
+        <div class="help-box" id="helpBox">
+            <strong>📱 Si le micro ne fonctionne pas sur Android :</strong>
+            <ol>
+                <li>Vérifie que tu utilises <strong>Chrome</strong> (pas Mi Browser)</li>
+                <li>Le fichier doit être ouvert via <strong>https://</strong> ou <strong>localhost</strong> (pas <code>file://</code>)</li>
+                <li>Va dans <strong>Paramètres Android → Applications → Chrome → Autorisations → Microphone : Autoriser</strong></li>
+                <li>Dans Chrome : appuie sur le 🔒 dans la barre d'adresse → Autorisations → Micro : Autoriser</li>
+                <li>Recharge la page après avoir donné la permission</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- ============ INTERFACE DE JEU (cachée au début) ============ -->
+    <div id="gameInterface" class="hidden">
+        <div class="players-status" id="playersStatus"></div>
+
+        <div class="game-panel">
+            <div class="question-text">✨ Quel animal commence par la lettre ✨</div>
+            <div class="current-letter" id="currentLetter">C</div>
+            <div class="turn-indicator" id="turnIndicator">
+                🎤 Au tour de <span id="currentPlayerName">Marlon</span> 🎤
+            </div>
+        </div>
+
+        <!-- Section Audio -->
+        <div class="audio-section" id="audioSection">
+            <div style="font-weight: bold; margin-bottom: 10px;">🎙️ RÉPONSE VOCALE 🎙️</div>
+            <button class="mic-button" id="micBtn">🎤</button>
+            <div class="audio-status" id="audioStatus">🔴 Appuie sur le micro et parle !</div>
+            <div class="recognized-text hidden" id="recognizedText"></div>
+            <div class="mic-info-banner hidden" id="micInfoBanner"></div>
+        </div>
+
+        <!-- Section texte (alternative) -->
+        <div class="answer-input-container">
+            <input type="text" id="animalInput" class="answer-input" placeholder="Ou tape un animal..." autocomplete="off">
+        </div>
+        <div class="buttons-row">
+            <button class="btn-answer" id="answerBtn">✅ RÉPONDRE (texte) ✅</button>
+            <button class="btn-answer btn-skip" id="skipBtn">😅 JE SAIS PAS / PASSE</button>
+        </div>
+
+        <div class="feedback-area" id="feedbackMsg">
+            🎮 Le jeu commence ! À tour de rôle, parlez ou tapez un animal qui commence par la lettre...
+        </div>
+
+        <button class="next-round-btn hidden" id="nextRoundBtn">🔤 NOUVELLE LETTRE - PROCHAINE MANCHE 🔤</button>
+    </div>
+</div>
+
+<script>
+    // ==========================================================
+    // GESTION DE LA PERMISSION AUDIO
+    // ==========================================================
+    let micPermissionGranted = false;
+    let micStream = null; // pour garder le flux audio actif
+
+    const permissionScreen = document.getElementById("permissionScreen");
+    const gameInterface = document.getElementById("gameInterface");
+    const askPermissionBtn = document.getElementById("askPermissionBtn");
+    const skipPermissionBtn = document.getElementById("skipPermissionBtn");
+    const contextStatus = document.getElementById("contextStatus");
+    const micInfoBanner = document.getElementById("micInfoBanner");
+
+    // Vérifier le contexte (HTTPS / file:// / localhost)
+    function checkContext() {
+        const proto = window.location.protocol;
+        const host = window.location.hostname;
+        const isSecure = window.isSecureContext;
+        const isFile = proto === "file:";
+        const isLocalhost = host === "localhost" || host === "127.0.0.1" || host === "";
+
+        let html = "";
+
+        if (isFile) {
+            html = `<div class="status-indicator error">⚠️ Mode fichier local (file://) — Le micro est BLOQUÉ par Android</div>
+                    <div class="help-box" style="margin-top: 10px;">
+                        <strong>💡 Solution pour utiliser le micro :</strong>
+                        Sur Android, ouvre ce fichier via un serveur local. Tu peux :
+                        <ol>
+                            <li>Utiliser l'application <strong>"Termux"</strong> et lancer <code>python -m http.server</code></li>
+                            <li>Ou utiliser <strong>"Simple HTTP Server"</strong> depuis le Play Store</li>
+                            <li>Ou héberger le fichier sur un site comme <strong>GitHub Pages</strong> (gratuit, HTTPS)</li>
+                        </ol>
+                        En attendant, tu peux quand même jouer avec le <strong>clavier</strong> !
+                    </div>`;
+            askPermissionBtn.disabled = true;
+            askPermissionBtn.style.opacity = "0.5";
+            askPermissionBtn.innerHTML = "🚫 Micro indisponible (file://)";
+        } else if (!isSecure && !isLocalhost) {
+            html = `<div class="status-indicator warning">⚠️ Connexion non sécurisée — le micro pourrait ne pas marcher</div>`;
+        } else {
+            html = `<div class="status-indicator ok">✅ Contexte sécurisé détecté — le micro peut être autorisé</div>`;
+        }
+
+        // Vérifier le support de l'API
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            html += `<div class="status-indicator error">❌ Ton navigateur ne supporte pas l'accès au micro</div>`;
+            askPermissionBtn.disabled = true;
+            askPermissionBtn.style.opacity = "0.5";
+        }
+
+        const speechSupported = ('webkitSpeechRecognition' in window) || ('SpeechRecognition' in window);
+        if (!speechSupported) {
+            html += `<div class="status-indicator warning">⚠️ Reconnaissance vocale non supportée — utilise Chrome</div>`;
+        } else {
+            html += `<div class="status-indicator ok">✅ Reconnaissance vocale supportée</div>`;
+        }
+
+        contextStatus.innerHTML = html;
+    }
+
+    // Demander explicitement la permission micro
+    async function requestMicPermission() {
+        try {
+            askPermissionBtn.disabled = true;
+            askPermissionBtn.innerHTML = "⏳ Demande en cours...";
+
+            // Demander l'accès au micro
+            const stream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true
+                }
+            });
+
+            // Permission accordée !
+            micPermissionGranted = true;
+            micStream = stream;
+
+            // On garde le flux ouvert un court instant pour confirmer puis on le ferme
+            // (la reconnaissance vocale gère son propre flux)
+            setTimeout(() => {
+                if (micStream) {
+                    micStream.getTracks().forEach(track => track.stop());
+                    micStream = null;
+                }
+            }, 500);
+
+            askPermissionBtn.innerHTML = "✅ Micro autorisé !";
+            askPermissionBtn.style.background = "#27ae60";
+
+            // Passer au jeu après 1 seconde
+            setTimeout(() => {
+                showGameInterface(true);
+            }, 1000);
+
+        } catch (err) {
+            console.error("Erreur permission micro:", err);
+            askPermissionBtn.disabled = false;
+            askPermissionBtn.innerHTML = "✅ AUTORISER LE MICROPHONE";
+
+            let msg = "";
+            if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+                msg = `<div class="status-indicator error">❌ Tu as refusé l'accès au micro</div>
+                       <p style="font-size:0.9rem; color:#721c24; margin-top:10px;">
+                       Pour autoriser : touche le 🔒 (cadenas) dans la barre d'adresse → Autorisations site → Micro → Autoriser, puis recharge la page.
+                       </p>`;
+            } else if (err.name === "NotFoundError") {
+                msg = `<div class="status-indicator error">❌ Aucun microphone trouvé sur la tablette</div>`;
+            } else if (err.name === "NotReadableError") {
+                msg = `<div class="status-indicator error">❌ Le micro est utilisé par une autre application</div>`;
+            } else if (err.name === "SecurityError") {
+                msg = `<div class="status-indicator error">❌ Erreur sécurité — utilise HTTPS ou localhost</div>`;
+            } else {
+                msg = `<div class="status-indicator error">❌ Erreur: ${err.message || err.name}</div>`;
+            }
+            contextStatus.innerHTML += msg;
+        }
+    }
+
+    function showGameInterface(audioEnabled) {
+        permissionScreen.classList.add("hidden");
+        gameInterface.classList.remove("hidden");
+
+        const audioSection = document.getElementById("audioSection");
+        const micBtn = document.getElementById("micBtn");
+
+        if (!audioEnabled) {
+            audioSection.classList.add("disabled");
+            micBtn.disabled = true;
+            document.getElementById("audioStatus").innerHTML = "⌨️ Mode clavier uniquement — utilise le champ texte ci-dessous";
+            micInfoBanner.classList.remove("hidden");
+            micInfoBanner.classList.add("error");
+            micInfoBanner.innerHTML = "🚫 Reconnaissance vocale désactivée. Tape les réponses au clavier.";
+        } else {
+            micInfoBanner.classList.remove("hidden");
+            micInfoBanner.classList.add("success");
+            micInfoBanner.innerHTML = "✅ Micro prêt ! Appuie sur 🎤 et parle clairement.";
+        }
+
+        // Démarrer le jeu
+        initGame();
+
+        // 🗣️ Annonce vocale de bienvenue
+        setTimeout(() => {
+            speak("Bienvenue dans Champion des Lettres ! Marlon, Telio, Enzo et Lola, êtes-vous prêts ?", { rate: 1.0, pitch: 1.2 });
+        }, 800);
+    }
+
+    // Boutons écran permission
+    askPermissionBtn.addEventListener("click", requestMicPermission);
+    skipPermissionBtn.addEventListener("click", () => {
+        micPermissionGranted = false;
+        showGameInterface(false);
+    });
+
+    // Vérifier le contexte au chargement
+    checkContext();
+
+
+    // ==========================================================
+    // LOGIQUE DU JEU
+    // ==========================================================
+    const PLAYERS = [
+        { name: "Marlon", emoji: "🦁", eliminated: false, score: 0 },
+        { name: "Telio", emoji: "🐒", eliminated: false, score: 0 },
+        { name: "Enzo", emoji: "🚀", eliminated: false, score: 0 },
+        { name: "Lola", emoji: "🌸", eliminated: false, score: 0 },
+        { name: "Stéphanie", emoji: "🦋", eliminated: false, score: 0 },
+        { name: "Salim", emoji: "⭐", eliminated: false, score: 0 },
+        { name: "Emma", emoji: "🦄", eliminated: false, score: 0 }
+    ];
+
+    const ANIMALS_BY_LETTER = {
+        "A": ["Abeille", "Abeille charpentière", "Ablette", "Acanthure", "Addax", "Agame", "Agneau", "Agouti", "Aigle", "Aigle royal", "Aigle pêcheur", "Aigle des steppes", "Aigle impérial", "Aigrette", "Aiglefin", "Aï", "Akhal-Téké", "Albatros", "Albatros hurleur", "Alouette", "Alligator", "Alpaga", "Ambystome", "Amphibien", "Anaconda", "Anchois", "Âne", "Anguille", "Anguille électrique", "Anhinga", "Anémone", "Anolis", "Antilocapre", "Antilope", "Aoudad", "Aoûtat", "Apron", "Aptérix", "Aquila", "Ara", "Ara bleu", "Ara rouge", "Araignée", "Araignée crabe", "Araignée-loup", "Araignée sauteuse", "Argali", "Argonaute", "Argus", "Arlequin", "Aspic", "Asticot", "Atèle", "Autour", "Autour des palombes", "Autruche", "Auroch", "Avocette", "Axis", "Axolotl", "Aye-aye"],
+        "B": ["Babiroussa", "Babouin", "Baleine", "Baleine bleue", "Baleine à bosse", "Baleine boréale", "Baleine franche", "Baleine grise", "Baleineau", "Balbuzard", "Balbuzard pêcheur", "Bandicoot", "Bar", "Barbeau", "Barbet", "Barbillon", "Barracuda", "Basenji", "Basset", "Basset hound", "Batracien", "Beagle", "Bébé phoque", "Bécasse", "Bécasseau", "Bécassine", "Beauceron", "Bélier", "Belette", "Béluga", "Berger allemand", "Berger australien", "Berger belge", "Berger des Pyrénées", "Berger picard", "Bergeronnette", "Bernache", "Bernache du Canada", "Bernard-l'hermite", "Bichon", "Bichon frisé", "Bichon maltais", "Biche", "Biquette", "Bison", "Bison d'Amérique", "Bison d'Europe", "Blaireau", "Blaireau européen", "Blanchon", "Blatte", "Bobcat", "Boeuf", "Boeuf musqué", "Bombyx", "Bonobo", "Bonite", "Border collie", "Bouc", "Bouledogue", "Bouledogue français", "Bouledogue anglais", "Bouquetin", "Bourdon", "Bourriquet", "Bouvier bernois", "Bouvier des Flandres", "Bouvreuil", "Boxer", "Brachet", "Brebis", "Brème", "Brochet", "Bruant", "Buffle", "Buffle d'Asie", "Buffle d'eau", "Bulldog", "Bulldog américain", "Bulldog anglais", "Bull mastiff", "Bull-terrier", "Bulot", "Busard", "Buse", "Buse variable", "Butor"],
+        "C": ["Cabiai", "Cabillaud", "Cabri", "Cacatoès", "Cachalot", "Cachalot pygmée", "Cacomistle", "Caïche", "Caïman", "Caïman noir", "Cairn terrier", "Calao", "Calmar", "Calmar géant", "Caméléon", "Caméléon de Jackson", "Caméléon panthère", "Caméléon casqué", "Campagnol", "Canard", "Canard colvert", "Canard mandarin", "Canard pilet", "Canard siffleur", "Canard souchet", "Canari", "Cancrelat", "Cane", "Caneton", "Caniche", "Caniche royal", "Caniche nain", "Capelan", "Capricorne", "Capucin", "Capybara", "Caracal", "Caracara", "Carangue", "Carcajou", "Cardinal", "Cardinal rouge", "Caribou", "Carlin", "Carouge", "Carpe", "Carpe koï", "Carrelet", "Cassican", "Cassowary", "Castor", "Castor du Canada", "Caudo", "Cavalier King Charles", "Cerf", "Cerf de Virginie", "Cerf élaphe", "Cerf-volant", "Chabin", "Chacal", "Chamois", "Chardonneret", "Chardonneret élégant", "Chat", "Chat angora", "Chat sauvage", "Chat siamois", "Chat persan", "Chat sphynx", "Chat birman", "Chat européen", "Chat de gouttière", "Chat des forêts", "Chat des sables", "Chat de Pallas", "Chat-pêcheur", "Chat tigré", "Chat domestique", "Chaton", "Chatte", "Chauve-souris", "Chauve-souris vampire", "Chenille", "Chevreau", "Chevreuil", "Chèvre", "Chèvre angora", "Cheval", "Cheval arabe", "Cheval de trait", "Cheval frison", "Cheval islandais", "Chevrotain", "Chevrotain malais", "Chien", "Chien-loup", "Chien d'arrêt", "Chien de berger", "Chien de chasse", "Chien de garde", "Chiot", "Chien-prairie", "Chimère", "Chimpanzé", "Chinchilla", "Chinook", "Chiroptère", "Choucas", "Chouette", "Chouette effraie", "Chouette hulotte", "Chouette lapone", "Chow-chow", "Cicindèle", "Cigale", "Cigogne", "Cigogne blanche", "Cigogne noire", "Cinosterne", "Civette", "Civet", "Cobaye", "Cobra", "Cobra royal", "Cobra cracheur", "Cocker", "Cocker spaniel", "Coccinelle", "Cochon", "Cochon d'Inde", "Cochon de lait", "Cochon nain", "Cochon vietnamien", "Cochon truffier", "Cochonnet", "Coelacanthe", "Colibri", "Colibri à gorge rubis", "Colin", "Coliou", "Colombe", "Colombe diamant", "Colombin", "Coléoptère", "Colvert", "Combattant", "Condor", "Condor des Andes", "Conure", "Coq", "Coq de bruyère", "Coquille", "Coquillage", "Corail", "Corbeau", "Corégone", "Cormoran", "Cornaque", "Corneille", "Cornelle", "Corydoras", "Couguar", "Coucou", "Couleuvre", "Couleuvre à collier", "Couleuvre verte", "Courlis", "Cousin", "Coyote", "Crabe", "Crabe royal", "Crabe-violoniste", "Crapaud", "Crapaud buffle", "Crapaud commun", "Crécerelle", "Crevette", "Crevette grise", "Crevette rose", "Cricket", "Criquet", "Crocodile", "Crocodile du Nil", "Crocodile marin", "Crossope", "Crotale", "Crotale des bois", "Cygne", "Cygne noir", "Cygne tuberculé"],
+        "D": ["Daim", "Dalmatien", "Damalisque", "Daman", "Dandie", "Daphnée", "Dauphin", "Dauphin commun", "Dauphin rose", "Dauphin tacheté", "Dauphin tursiops", "Demoiselle", "Devon Rex", "Dhole", "Diamant", "Diamant mandarin", "Diamant gould", "Dindon", "Dindon sauvage", "Dindonneau", "Dingo", "Diplodocus", "Discus", "Dobermann", "Dodo", "Dogue", "Dogue allemand", "Dogue argentin", "Dogue de Bordeaux", "Dorade", "Dorade royale", "Dorade rose", "Doré", "Doryphore", "Dragon", "Dragon barbu", "Dragon de Komodo", "Dromadaire", "Dronte", "Dugong"],
+        "E": ["Échassier", "Écrevisse", "Écureuil", "Écureuil roux", "Écureuil gris", "Écureuil volant", "Écureuil terrestre", "Effraie", "Effraie des clochers", "Égagre", "Églefin", "Élan", "Éland", "Élan d'Amérique", "Éléphant", "Éléphant de mer", "Éléphant d'Asie", "Éléphant d'Afrique", "Éléphant des forêts", "Éléphanteau", "Émerillon", "Émeu", "Émissole", "Empereur", "Engoulevent", "Épagneul", "Épagneul breton", "Épagneul français", "Épaulard", "Éperlan", "Épervier", "Épervier d'Europe", "Éphémère", "Épinoche", "Épinochette", "Escargot", "Escargot de Bourgogne", "Escolier", "Espadon", "Esturgeon", "Étourneau", "Étourneau sansonnet", "Étoile de mer", "Eubaléna"],
+        "F": ["Faisan", "Faisan doré", "Faisan argenté", "Faisandeau", "Faon", "Faucon", "Faucon pèlerin", "Faucon crécerelle", "Faucon hobereau", "Faucon émerillon", "Fennec", "Ferret", "Flamant", "Flamant rose", "Flamant nain", "Foudi", "Fouine", "Foulque", "Foulque macroule", "Fourmi", "Fourmi rouge", "Fourmi charpentière", "Fourmi-lion", "Fourmilier", "Fox-terrier", "Fox hound", "Frégate", "Frelon", "Frelon asiatique", "Friquet", "Furet", "Furet putoisé"],
+        "G": ["Galago", "Galéopithèque", "Gallinacé", "Gamba", "Ganga", "Gardon", "Garrot", "Gaur", "Gavial", "Gavial du Gange", "Gazelle", "Gazelle de Thomson", "Gazelle de Grant", "Geai", "Geai bleu", "Geai des chênes", "Gecko", "Gecko léopard", "Genette", "Gerbille", "Gerbille de Mongolie", "Gerboise", "Gerridé", "Gibbon", "Gibbon à mains blanches", "Gibier", "Girafe", "Girafe Masai", "Girafe réticulée", "Girafon", "Glouton", "Gnou", "Gnou bleu", "Gnou noir", "Gobie", "Goéland", "Goéland argenté", "Goéland marin", "Golden retriever", "Gorfou", "Gorfou sauteur", "Gorille", "Gorille des montagnes", "Gorille des plaines", "Goujon", "Goupil", "Gourami", "Grand bleu", "Grand-duc", "Grand requin blanc", "Grand corbeau", "Grand teckel", "Grèbe", "Grèbe huppé", "Grémille", "Grenouille", "Grenouille verte", "Grenouille rousse", "Grenouille taureau", "Griffon", "Griffon bruxellois", "Griffon korthals", "Grillon", "Grillon des champs", "Grizzli", "Grive", "Grive musicienne", "Grondin", "Grosbec", "Grue", "Grue cendrée", "Grue couronnée", "Grue du Japon", "Guêpe", "Guêpe maçonne", "Guépard", "Guillemot", "Gymnote", "Gypaète", "Gypaète barbu"],
+        "H": ["Hamster", "Hamster doré", "Hamster nain", "Hamster russe", "Hareng", "Harfang", "Harfang des neiges", "Harle", "Harpie", "Hérisson", "Hérisson d'Europe", "Hermine", "Héron", "Héron cendré", "Héron pourpré", "Hibou", "Hibou grand-duc", "Hibou moyen-duc", "Hibou petit-duc", "Hippocampe", "Hippopotame", "Hippopotame nain", "Hirondelle", "Hirondelle rustique", "Hirondelle de mer", "Hocco", "Homard", "Homard breton", "Huard", "Huître", "Huppe", "Huppe fasciée", "Husky", "Husky sibérien", "Hyène", "Hyène rayée", "Hyène tachetée"],
+        "I": ["Ibex", "Ibis", "Ibis sacré", "Ibis rouge", "Ibis chauve", "Iguane", "Iguane vert", "Iguane marin", "Iguane des rochers", "Impala", "Indri", "Iule"],
+        "J": ["Jacana", "Jaguar", "Jaguarondi", "Jars", "Jocko", "Jument"],
+        "K": ["Kakapo", "Kakatoès", "Kangourou", "Kangourou roux", "Kangourou gris", "Kangourou arboricole", "Kéa", "Kelpie", "Kinkajou", "Kiwi", "Klipspringer", "Koala", "Kodiak", "Kodkod", "Kookaburra", "Krill", "Kudu", "Kuvasz"],
+        "L": ["Labrador", "Labrador retriever", "Lagopède", "Lama", "Lamantin", "Lamproie", "Langouste", "Langoustine", "Lapereau", "Lapin", "Lapin angora", "Lapin nain", "Lapin de garenne", "Lapin bélier", "Lapin domestique", "Larve", "Lemming", "Lémur", "Lémurien", "Léopard", "Léopard des neiges", "Léopard noir", "Lépisme", "Lérot", "Levrette", "Levrier", "Levrier afghan", "Levrier anglais", "Levraut", "Lézard", "Lézard à collerette", "Lézard vert", "Lézard des murailles", "Libellule", "Licorne", "Lieu", "Lieu jaune", "Lièvre", "Lièvre brun", "Lièvre variable", "Limace", "Limule", "Linotte", "Lion", "Lion d'Afrique", "Lion d'Asie", "Lion de mer", "Lionceau", "Lionne", "Litorne", "Llama", "Loche", "Loche d'étang", "Loir", "Loriot", "Lori", "Loris", "Lotte", "Loup", "Loup-cervier", "Loup-garou", "Loup gris", "Loup arctique", "Loup d'Europe", "Loup du Mexique", "Louve", "Louveteau", "Loutre", "Loutre de mer", "Loutre géante", "Lucane", "Lucane cerf-volant", "Luciole", "Lynx", "Lynx roux", "Lynx boréal", "Lynx ibérique", "Lynx canadien"],
+        "M": ["Macaque", "Macaque rhésus", "Macaque japonais", "Macareux", "Macareux moine", "Maki", "Maki catta", "Mamba", "Mamba noir", "Mamba vert", "Mammifère", "Mammouth", "Manchot", "Manchot empereur", "Manchot royal", "Manchot Adélie", "Mandrill", "Mangouste", "Mangouste rouge", "Mante", "Mante religieuse", "Marabout", "Maquereau", "Marcassin", "Marlin", "Marlin bleu", "Marmotte", "Marmotte alpine", "Marsouin", "Martin-pêcheur", "Martin-chasseur", "Martinet", "Martinet noir", "Martre", "Mastiff", "Mastodonte", "Matou", "Méduse", "Méduse boîte", "Mérinos", "Mérou", "Merle", "Merle noir", "Merlu", "Mésange", "Mésange bleue", "Mésange charbonnière", "Mésange huppée", "Mésange noire", "Milan", "Milan noir", "Milan royal", "Mille-pattes", "Minet", "Minou", "Mite", "Moineau", "Moineau friquet", "Moineau domestique", "Mollusque", "Mongoz", "Morse", "Morue", "Mouche", "Mouche à miel", "Moucherolle", "Moucheron", "Mouette", "Mouette rieuse", "Mouflon", "Mouflon corse", "Mouflon de Corse", "Moule", "Mouron", "Mouton", "Mouton mérinos", "Muge", "Mulard", "Mule", "Mulet", "Mulot", "Mustang", "Mustélidé", "Mygale", "Mygale rouge", "Myocastor"],
+        "N": ["Nandou", "Narval", "Nasique", "Néon", "Néon bleu", "Newfoundland", "Nilgaut", "Nyala", "Nyctale", "Nymphe"],
+        "O": ["Ocelot", "Octopus", "Oie", "Oie cendrée", "Oie domestique", "Oie sauvage", "Oiseau", "Oiseau-lyre", "Oiseau de paradis", "Oiseau-mouche", "Oison", "Okapi", "Ombre", "Ombre chevalier", "Ombrette", "Once", "Opossum", "Opossum de Virginie", "Orang-outan", "Orang-outan de Sumatra", "Oreillard", "Orfraie", "Orignal", "Oriole", "Orphie", "Orque", "Orque épaulard", "Orvet", "Ortolan", "Oryctérope", "Oryx", "Otarie", "Otarie à crinière", "Otarie de Californie", "Ouakari", "Ouaouaron", "Ouistiti", "Ouistiti pygmée", "Ours", "Ours brun", "Ours blanc", "Ours noir", "Ours polaire", "Ours des cavernes", "Ours kodiak", "Ours malais", "Ours à lunettes", "Ourse", "Ourson", "Outarde", "Outarde canepetière"],
+        "P": ["Pachyderme", "Paguma", "Palombe", "Panda", "Panda roux", "Panda géant", "Pangolin", "Panthère", "Panthère noire", "Panthère des neiges", "Panthère de Floride", "Paon", "Paon bleu", "Paon blanc", "Paonne", "Papillon", "Papillon de nuit", "Papillon monarque", "Papillon machaon", "Paradisier", "Passereau", "Pastenague", "Pékinois", "Pélican", "Pélican blanc", "Pélican brun", "Perche", "Perche du Nil", "Perdreau", "Perdrix", "Perdrix grise", "Perdrix rouge", "Périophtalme", "Perroquet", "Perroquet gris", "Perroquet du Gabon", "Perruche", "Perruche ondulée", "Petit-duc", "Pétrel", "Phacochère", "Phalène", "Phalanger", "Phasme", "Phoque", "Phoque commun", "Phoque gris", "Phoque moine", "Pic", "Pic-vert", "Pic épeiche", "Pic noir", "Pie", "Pie bavarde", "Pieuvre", "Pieuvre géante", "Pigeon", "Pigeon voyageur", "Pigeon ramier", "Pigeon biset", "Pingouin", "Pintade", "Pinson", "Pinson des arbres", "Pinson du Nord", "Piranha", "Piranha rouge", "Pivert", "Plie", "Pluvier", "Pluvier doré", "Poisson", "Poisson-chat", "Poisson rouge", "Poisson-clown", "Poisson-lune", "Poisson-scie", "Poisson volant", "Poisson zèbre", "Pomeranian", "Poney", "Poney shetland", "Porc", "Porc-épic", "Porcelet", "Porcin", "Poulain", "Poule", "Poule faisane", "Poulpe", "Poussin", "Puce", "Puffin", "Pug", "Puma", "Punaise", "Punaise des bois", "Putois", "Python", "Python royal", "Python birman"],
+        "Q": ["Quagga", "Quetzal", "Quokka", "Quoll"],
+        "R": ["Ragondin", "Rainette", "Raie", "Raie manta", "Raie pastenague", "Raie aigle", "Râle", "Râle d'eau", "Ramier", "Raptor", "Rascasse", "Rascasse volante", "Rat", "Rat des champs", "Rat des moissons", "Rat-kangourou", "Rat-taupe", "Rat musqué", "Raton", "Raton laveur", "Renard", "Renard polaire", "Renard roux", "Renard arctique", "Renard des sables", "Renard fennec", "Renard des Andes", "Renarde", "Renardeau", "Renne", "Renne du Père Noël", "Reptile", "Requin", "Requin blanc", "Requin marteau", "Requin tigre", "Requin bouledogue", "Requin baleine", "Requin-pèlerin", "Requin-renard", "Rhino", "Rhinocéros", "Rhinocéros blanc", "Rhinocéros noir", "Rhinocéros indien", "Rhinolophe", "Rhinopithèque", "Roitelet", "Roitelet huppé", "Rongeur", "Rorqual", "Rorqual commun", "Rorqual bleu", "Rosalie", "Rossignol", "Rossignol philomèle", "Rouge-gorge", "Rouge-queue", "Rouget", "Rouget barbet", "Rouquin", "Roussette", "Rusa"],
+        "S": ["Saïga", "Saïmiri", "Saint-bernard", "Saki", "Salamandre", "Salamandre tachetée", "Sandre", "Sanglier", "Sangsue", "Sansonnet", "Sapajou", "Saperde", "Sarcelle", "Sardine", "Sarigue", "Sauterelle", "Sauterelle verte", "Saumon", "Saumon atlantique", "Saumon rose", "Scalaire", "Scarabée", "Scarabée bousier", "Scarabée rhinocéros", "Schnauzer", "Sciène", "Scolopendre", "Scorpion", "Scorpion empereur", "Seiche", "Serin", "Serpent", "Serpent à sonnette", "Serpent corail", "Serpent-roi", "Serpent vert", "Serpentaire", "Serval", "Setter", "Setter anglais", "Setter irlandais", "Shar-pei", "Shetland", "Shibu", "Shih-tzu", "Singe", "Singe araignée", "Singe écureuil", "Singe hurleur", "Sittelle", "Sole", "Sphinx", "Spinosaure", "Springbok", "Springer", "Stégosaure", "Sterne", "Sterne arctique", "Sterne pierregarin", "Surmulot", "Suricate"],
+        "T": ["Tadorne", "Tamandua", "Tamanoir", "Tamarin", "Tamia", "Tamia rayé", "Tanche", "Tangara", "Tanrec", "Tapir", "Tapir d'Amérique", "Tapir malais", "Tarentule", "Tarier", "Tarpan", "Tarpon", "Tarsier", "Tatou", "Tatou à neuf bandes", "Taupe", "Taureau", "Taurillon", "Teckel", "Teckel à poil dur", "Tégu", "Termite", "Têtard", "Thon", "Thon rouge", "Thon blanc", "Thon germon", "Tigre", "Tigre du Bengale", "Tigre de Sibérie", "Tigre blanc", "Tigre de Sumatra", "Tigron", "Tigresse", "Tilapia", "Tinamou", "Tortue", "Tortue géante", "Tortue marine", "Tortue de mer", "Tortue terrestre", "Tortue Hermann", "Tortue luth", "Tortue-mou", "Toucan", "Toucan toco", "Tourterelle", "Tourterelle turque", "Triton", "Triton alpestre", "Truie", "Truite", "Truite arc-en-ciel", "Truite fario", "Truite saumonée", "Tsétsé", "Tubifex", "Tursiops", "Tyrannosaure"],
+        "U": ["Uakari", "Unau", "Urial", "Urubu", "Urubu noir"],
+        "V": ["Vache", "Vache laitière", "Vache normande", "Vache montbéliarde", "Vache écossaise", "Vairon", "Vampire", "Vanneau", "Vanneau huppé", "Varan", "Varan du Nil", "Varan de Komodo", "Vautour", "Vautour fauve", "Vautour moine", "Vautour percnoptère", "Veau", "Veau marin", "Velociraptor", "Ver", "Ver de terre", "Ver luisant", "Ver à soie", "Vigogne", "Vipère", "Vipère aspic", "Vipère cornue", "Vipère heurtante", "Vison", "Vivaneau"],
+        "W": ["Wallaby", "Wallaroo", "Wapiti", "Warthog", "Weimaraner", "Whippet", "Wombat", "Wyandotte"],
+        "X": ["Xénope", "Xérus"],
+        "Y": ["Yack", "Yack du Tibet", "Yacaré", "Yorkshire", "Yorkshire terrier"],
+        "Z": ["Zander", "Zébu", "Zèbre", "Zèbre de Grévy", "Zèbre des plaines", "Zibeline", "Zorille"]
+    };
+
+    const AVAILABLE_LETTERS = Object.keys(ANIMALS_BY_LETTER).sort();
+
+    let currentLetter = "C";
+    let currentPlayers = [];
+    let currentPlayerIndex = 0;
+    let usedAnimalsThisRound = [];
+    let roundActive = true;
+
+    let recognition = null;
+    let isRecording = false;
+    let audioCtx = null;
+
+    // Éléments DOM (récupérés après affichage)
+    let micBtn, audioStatus, recognizedTextDiv, animalInput, answerBtn, skipBtn, nextRoundBtn;
+
+    function initSpeechRecognition() {
+        if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+            audioStatus.innerHTML = "⚠️ Reconnaissance vocale non supportée. Utilise le clavier !";
+            micBtn.disabled = true;
+            micBtn.style.opacity = "0.5";
+            return false;
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.lang = 'fr-FR';
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 3;
+
+        recognition.onstart = () => {
+            isRecording = true;
+            micBtn.classList.add("recording");
+            audioStatus.innerHTML = "🎙️ ENREGISTREMENT... Parle maintenant ! 🎙️";
+            audioStatus.style.background = "#ffeaa7";
+        };
+
+        recognition.onend = () => {
+            isRecording = false;
+            micBtn.classList.remove("recording");
+            if (!audioStatus.innerHTML.includes("Erreur")) {
+                audioStatus.innerHTML = "🔴 Appuie sur le micro et parle !";
+                audioStatus.style.background = "white";
+            }
+        };
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            const confidence = event.results[0][0].confidence;
+
+            recognizedTextDiv.classList.remove("hidden");
+            recognizedTextDiv.innerHTML = `🎤 Tu as dit : "${transcript}" (confiance: ${Math.round(confidence * 100)}%)`;
+
+            processVoiceAnswer(transcript);
+
+            setTimeout(() => {
+                recognizedTextDiv.classList.add("hidden");
+            }, 3000);
+        };
+
+        recognition.onerror = (event) => {
+            console.error("Erreur reconnaissance:", event.error);
+            let errMsg = "";
+            switch(event.error) {
+                case "not-allowed":
+                case "permission-denied":
+                    errMsg = "❌ Permission micro refusée. Va dans les autorisations du site.";
+                    break;
+                case "no-speech":
+                    errMsg = "🤫 Je n'ai rien entendu. Parle plus fort !";
+                    break;
+                case "audio-capture":
+                    errMsg = "❌ Aucun micro détecté.";
+                    break;
+                case "network":
+                    errMsg = "❌ Erreur réseau (la reconnaissance vocale a besoin d'internet).";
+                    break;
+                case "aborted":
+                    errMsg = "⏸️ Enregistrement annulé.";
+                    break;
+                default:
+                    errMsg = `❌ Erreur: ${event.error}`;
+            }
+            audioStatus.innerHTML = errMsg;
+            audioStatus.style.background = "#FFCDD2";
+            micBtn.classList.remove("recording");
+            isRecording = false;
+            setTimeout(() => {
+                if (!isRecording) {
+                    audioStatus.innerHTML = "🔴 Appuie sur le micro et parle !";
+                    audioStatus.style.background = "white";
+                }
+            }, 2500);
+        };
+
+        return true;
+    }
+
+    function processVoiceAnswer(transcript) {
+        if (!roundActive) {
+            showFeedback("⏸️ La manche est terminée, clique sur nouvelle lettre !", "#FFF3CD");
+            return;
+        }
+
+        let animalName = extractAnimalFromText(transcript);
+
+        if (!animalName) {
+            showFeedback(`❌ Je n'ai pas compris "${transcript}". Dis juste le nom de l'animal !`, "#FFCDD2");
+            playWrongSound();
+            return;
+        }
+
+        animalInput.value = animalName;
+        checkAnswerWithText(animalName);
+    }
+
+    // Normaliser une chaîne : minuscules, sans accents, sans ponctuation
+    function normalizeStr(s) {
+        return s.toLowerCase()
+            .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // Enlever accents
+            .replace(/[''`]/g, "")
+            .replace(/[^a-z0-9 -]/g, "")
+            .trim();
+    }
+
+    function extractAnimalFromText(text) {
+        let cleaned = text.toLowerCase().trim();
+
+        const commonWords = ["je", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles",
+                             "le", "la", "les", "un", "une", "des", "du", "de", "et", "ou",
+                             "mais", "donc", "car", "pour", "avec", "sans", "dans", "sur", "sous",
+                             "est", "suis", "es", "sont", "était", "étais", "étaient",
+                             "c'est", "dis", "dit", "réponds", "réponse", "ma", "mon", "ton", "ta",
+                             "sa", "son", "ses", "mes", "tes", "nos", "vos", "leurs"];
+
+        for (let word of commonWords) {
+            cleaned = cleaned.replace(new RegExp(`\\b${word}\\b`, 'gi'), '');
+        }
+
+        cleaned = cleaned.trim().replace(/\s+/g, ' ');
+
+        const allAnimals = Object.values(ANIMALS_BY_LETTER).flat();
+        const normalizedCleaned = normalizeStr(cleaned);
+
+        // 1) Match exact (avec ou sans accents)
+        for (let animal of allAnimals) {
+            if (normalizeStr(animal) === normalizedCleaned) {
+                return animal;
+            }
+        }
+
+        // 2) Match si l'animal est inclus dans la phrase (avec ou sans accents)
+        // Trier par longueur décroissante pour matcher les noms composés en priorité
+        const sortedAnimals = [...allAnimals].sort((a, b) => b.length - a.length);
+        for (let animal of sortedAnimals) {
+            const normAnimal = normalizeStr(animal);
+            if (normAnimal.length > 2) {
+                // Match avec frontière de mot
+                const regex = new RegExp(`\\b${normAnimal.replace(/[-]/g, '[-\\s]?')}\\b`, 'i');
+                if (regex.test(normalizedCleaned)) {
+                    return animal;
+                }
+            }
+        }
+
+        // 3) Match approximatif (pour gérer pluriels simples : chats → chat)
+        for (let animal of sortedAnimals) {
+            const normAnimal = normalizeStr(animal);
+            if (normAnimal.length > 3) {
+                // Tester avec 's' en fin (chats → chat)
+                if (normalizedCleaned === normAnimal + 's' ||
+                    normalizedCleaned === normAnimal + 'x' ||
+                    normalizedCleaned.endsWith(' ' + normAnimal + 's') ||
+                    normalizedCleaned.endsWith(' ' + normAnimal + 'x')) {
+                    return animal;
+                }
+            }
+        }
+
+        // 4) Si on a un mot simple raisonnable, le capitaliser et le retourner
+        if (cleaned.length > 0) {
+            cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+        }
+        if (cleaned.length > 2 && cleaned.length < 30) {
+            return cleaned;
+        }
+
+        return null;
+    }
+
+    function checkAnswerWithText(answer) {
+        if (!roundActive) return;
+
+        if (answer === "") {
+            showFeedback("📝 Dis ou tape un nom d'animal ! 📝", "#FFF3CD");
+            return;
+        }
+
+        const currentPlayer = currentPlayers[currentPlayerIndex];
+        const validAnimals = ANIMALS_BY_LETTER[currentLetter] || [];
+        const normAnswer = normalizeStr(answer);
+
+        // Vérification existence : avec ou sans accents, avec gestion pluriel/singulier
+        let matchedAnimal = validAnimals.find(a => normalizeStr(a) === normAnswer);
+        if (!matchedAnimal) {
+            // Essayer pluriel → singulier (chats → chat)
+            matchedAnimal = validAnimals.find(a => {
+                const na = normalizeStr(a);
+                return normAnswer === na + 's' || normAnswer === na + 'x';
+            });
+        }
+        if (!matchedAnimal) {
+            // Essayer singulier → pluriel (chat saisi pour Chats)
+            matchedAnimal = validAnimals.find(a => {
+                const na = normalizeStr(a);
+                return na === normAnswer + 's' || na === normAnswer + 'x';
+            });
+        }
+
+        const animalExists = !!matchedAnimal;
+
+        // Si l'animal existe mais commence-t-il vraiment par la bonne lettre ?
+        // (vérification supplémentaire en cas de glitch)
+        if (animalExists) {
+            answer = matchedAnimal; // Utiliser le nom officiel avec accents
+        }
+
+        // Déjà utilisé ?
+        const alreadyUsed = usedAnimalsThisRound.some(a => normalizeStr(a) === normalizeStr(answer));
+
+        if (!animalExists) {
+            showFeedback(`❌ "${answer}" n'est pas un animal qui commence par "${currentLetter}" ! ${currentPlayer.emoji} ${currentPlayer.name} est éliminé ! ❌`, "#FFCDD2");
+            // 🔊 Bruit rigolo immédiat (400ms) puis annonce vocale "C'est faux X" (~1.5s)
+            playFunnyWrongSound();
+            setTimeout(() => speak(`C'est faux ${currentPlayer.name} !`), 450);
+            // Élimination après que la phrase complète soit dite (~1.8s)
+            setTimeout(() => eliminateCurrentPlayer(), 1800);
+        } else if (alreadyUsed) {
+            showFeedback(`🔄 "${answer}" a déjà été donné ! ${currentPlayer.emoji} ${currentPlayer.name} est éliminé ! 🔄`, "#FFCDD2");
+            playFunnyWrongSound();
+            setTimeout(() => speak(`Déjà dit ${currentPlayer.name} ! C'est faux !`), 450);
+            setTimeout(() => eliminateCurrentPlayer(), 2200);
+        } else {
+            usedAnimalsThisRound.push(answer);
+            // 🎵 Mélodie joyeuse (350ms) puis 🗣️ annonce vocale "C'est bon X" (~1s)
+            playFunnyMelody();
+            setTimeout(() => speak(`C'est bon ${currentPlayer.name} !`), 400);
+            showFeedback(`✅ BRAVO ${currentPlayer.emoji} ${currentPlayer.name} ! "${answer}" est valide ! ✅`, "#C8E6C9");
+            animalInput.value = "";
+            // Passer au joueur suivant après la fin de l'annonce
+            setTimeout(() => { nextPlayer(); }, 1700);
+        }
+
+        updateUI();
+    }
+
+    function checkAnswerFromInput() {
+        const answer = animalInput.value.trim();
+        if (answer === "") {
+            showFeedback("📝 Tape un nom d'animal ! 📝", "#FFF3CD");
+            return;
+        }
+        const formatted = answer.charAt(0).toUpperCase() + answer.slice(1).toLowerCase();
+        checkAnswerWithText(formatted);
+    }
+
+    function showFeedback(msg, color) {
+        const feedbackDiv = document.getElementById("feedbackMsg");
+        feedbackDiv.innerHTML = msg;
+        feedbackDiv.style.background = color;
+    }
+
+    // ===== SONS =====
+    function initAudio() {
+        if (!audioCtx) {
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            } catch(e) { console.log("Audio non supporté"); }
+        }
+    }
+
+    function playCorrectSound() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = "sine";
+            osc.frequency.value = 880;
+            gain.gain.value = 0.15;
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.25);
+            osc.stop(audioCtx.currentTime + 0.25);
+        } catch(e) {}
+    }
+
+    function playWrongSound() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = "sawtooth";
+            osc.frequency.value = 480;
+            gain.gain.value = 0.12;
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.25);
+            osc.stop(audioCtx.currentTime + 0.25);
+        } catch(e) {}
+    }
+
+    function playWinSound() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            for(let i = 0; i < 3; i++) {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = "sine";
+                osc.frequency.value = 660 + (i * 220);
+                gain.gain.value = 0.1;
+                osc.start(audioCtx.currentTime + (i * 0.15));
+                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.25 + (i * 0.15));
+                osc.stop(audioCtx.currentTime + 0.25 + (i * 0.15));
+            }
+        } catch(e) {}
+    }
+
+    function createConfetti() {
+        for (let i = 0; i < 60; i++) {
+            const conf = document.createElement('div');
+            conf.classList.add('confetti');
+            conf.style.left = Math.random() * 100 + '%';
+            conf.style.width = (Math.random() * 8 + 4) + 'px';
+            conf.style.height = (Math.random() * 8 + 4) + 'px';
+            conf.style.background = `hsl(${Math.random() * 360}, 80%, 60%)`;
+            conf.style.position = 'fixed';
+            conf.style.top = '-10px';
+            conf.style.animation = `fall ${Math.random() * 2 + 2}s linear forwards`;
+            document.body.appendChild(conf);
+            setTimeout(() => conf.remove(), 3000);
+        }
+    }
+
+    // ==========================================================
+    // 🗣️ SYNTHÈSE VOCALE - Annonces personnalisées
+    // ==========================================================
+    let frenchVoice = null;
+    let voicesReady = false;
+
+    function initVoices() {
+        if (!('speechSynthesis' in window)) return;
+        const voices = speechSynthesis.getVoices();
+        if (voices.length === 0) return;
+
+        // Chercher LA meilleure voix française disponible
+        // Priorité : Google français > voix française enfant/femme > toute voix française
+        frenchVoice = voices.find(v => v.lang === 'fr-FR' && /google/i.test(v.name))
+                   || voices.find(v => v.lang === 'fr-FR' && /female|femme/i.test(v.name))
+                   || voices.find(v => v.lang === 'fr-FR')
+                   || voices.find(v => v.lang.startsWith('fr'));
+        voicesReady = true;
+    }
+
+    // Initialiser les voix au chargement (Chrome charge les voix de manière asynchrone)
+    if ('speechSynthesis' in window) {
+        speechSynthesis.onvoiceschanged = initVoices;
+        initVoices();
+        // Préchauffage : prononcer un texte silencieux pour réveiller le moteur
+        // (évite la latence du premier "vrai" appel sur Android)
+        try {
+            const warmup = new SpeechSynthesisUtterance(' ');
+            warmup.volume = 0;
+            speechSynthesis.speak(warmup);
+        } catch(e) {}
+    }
+
+    function speak(text, options = {}) {
+        if (!('speechSynthesis' in window)) return;
+        try {
+            // Arrêter toute synthèse en cours (évite les chevauchements)
+            speechSynthesis.cancel();
+
+            // Petit délai pour laisser le cancel se propager (sinon bug Android)
+            setTimeout(() => {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'fr-FR';
+                if (frenchVoice) utterance.voice = frenchVoice;
+                utterance.rate = options.rate || 1.05;     // Vitesse normale-rapide
+                utterance.pitch = options.pitch || 1.25;   // Voix un peu plus aiguë
+                utterance.volume = options.volume !== undefined ? options.volume : 1.0;
+
+                speechSynthesis.speak(utterance);
+            }, 50);
+        } catch(e) { console.log("Speech error:", e); }
+    }
+
+    // ==========================================================
+    // 🎵 MUSIQUE RIGOLOTE pour bonne réponse (350ms total)
+    // ==========================================================
+    function playFunnyMelody() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            // Petite mélodie joyeuse "ding-ding-ding-DING !" style cartoon - courte et nette
+            const notes = [
+                { freq: 659.25, time: 0,    duration: 0.08 }, // Mi
+                { freq: 783.99, time: 0.08, duration: 0.08 }, // Sol
+                { freq: 1046.5, time: 0.16, duration: 0.18 }  // Do aigu final
+            ];
+
+            notes.forEach(note => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = "triangle"; // Son doux cartoon
+                osc.frequency.value = note.freq;
+
+                const startTime = audioCtx.currentTime + note.time;
+                gain.gain.setValueAtTime(0.0001, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.25, startTime + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.0001, startTime + note.duration);
+
+                osc.start(startTime);
+                osc.stop(startTime + note.duration + 0.02);
+            });
+        } catch(e) { console.log("Melody error:", e); }
+    }
+
+    // ==========================================================
+    // 💨 BRUIT DE PET pour mauvaise réponse (400ms)
+    // ==========================================================
+    function playFartSound() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const duration = 0.4;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const lfo = audioCtx.createOscillator();
+            const lfoGain = audioCtx.createGain();
+
+            // Filtre passe-bas pour rendre le son grave et "naturel"
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = "lowpass";
+            filter.frequency.value = 350;
+            filter.Q.value = 6;
+
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(140, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(55, audioCtx.currentTime + duration);
+
+            // LFO pour effet "vibrant"
+            lfo.type = "square";
+            lfo.frequency.value = 22;
+            lfoGain.gain.value = 35;
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc.frequency);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            // Attaque rapide
+            gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.3, audioCtx.currentTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+
+            lfo.start();
+            osc.start();
+            lfo.stop(audioCtx.currentTime + duration + 0.05);
+            osc.stop(audioCtx.currentTime + duration + 0.05);
+        } catch(e) { console.log("Fart error:", e); }
+    }
+
+    // ==========================================================
+    // 🥴 BRUIT DE ROT (alternative aléatoire au pet)
+    // ==========================================================
+    function playBurpSound() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const duration = 0.35;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const filter = audioCtx.createBiquadFilter();
+
+            filter.type = "lowpass";
+            filter.frequency.value = 550;
+            filter.Q.value = 4;
+
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.1);
+            osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.22);
+            osc.frequency.exponentialRampToValueAtTime(60, audioCtx.currentTime + duration);
+
+            const lfo = audioCtx.createOscillator();
+            const lfoGain = audioCtx.createGain();
+            lfo.type = "sine";
+            lfo.frequency.value = 15;
+            lfoGain.gain.value = 25;
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc.frequency);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.32, audioCtx.currentTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+
+            lfo.start();
+            osc.start();
+            lfo.stop(audioCtx.currentTime + duration + 0.05);
+            osc.stop(audioCtx.currentTime + duration + 0.05);
+        } catch(e) { console.log("Burp error:", e); }
+    }
+
+    // Choisir aléatoirement entre pet et rot pour varier
+    function playFunnyWrongSound() {
+        if (Math.random() < 0.5) {
+            playFartSound();
+        } else {
+            playBurpSound();
+        }
+    }
+
+    function updateUI() {
+        const container = document.getElementById("playersStatus");
+        container.innerHTML = "";
+        PLAYERS.forEach(player => {
+            const card = document.createElement("div");
+            card.className = `player-card ${player.eliminated ? 'eliminated' : ''}`;
+            if (!player.eliminated && roundActive && currentPlayers.find(p => p.name === player.name && !p.eliminated) && currentPlayers[currentPlayerIndex]?.name === player.name) {
+                card.classList.add("active");
+            }
+            card.innerHTML = `
+                <div class="player-name">
+                    <span class="emoji-icon">${player.emoji}</span><span>${player.name}</span>
+                </div>
+                <div class="player-score">${player.score}</div>
+                ${player.eliminated ? '<div class="eliminated-badge">❌</div>' : ''}
+            `;
+            container.appendChild(card);
+        });
+
+        document.getElementById("currentLetter").innerText = currentLetter;
+        if (roundActive && currentPlayers[currentPlayerIndex]) {
+            document.getElementById("currentPlayerName").innerHTML = `${currentPlayers[currentPlayerIndex].emoji} ${currentPlayers[currentPlayerIndex].name}`;
+        }
+    }
+
+    function startNewRound() {
+        currentPlayers = PLAYERS.map(p => ({ ...p, eliminated: false }));
+        currentPlayerIndex = 0;
+        usedAnimalsThisRound = [];
+        roundActive = true;
+
+        const randomIndex = Math.floor(Math.random() * AVAILABLE_LETTERS.length);
+        currentLetter = AVAILABLE_LETTERS[randomIndex];
+
+        while (!ANIMALS_BY_LETTER[currentLetter] || ANIMALS_BY_LETTER[currentLetter].length === 0) {
+            const newIndex = Math.floor(Math.random() * AVAILABLE_LETTERS.length);
+            currentLetter = AVAILABLE_LETTERS[newIndex];
+        }
+
+        nextRoundBtn.classList.add("hidden");
+        animalInput.disabled = false;
+        answerBtn.disabled = false;
+        skipBtn.disabled = false;
+        if (micPermissionGranted) micBtn.disabled = false;
+        animalInput.value = "";
+
+        updateUI();
+        showFeedback(`🎲 NOUVELLE LETTRE : "${currentLetter}" ! ${currentPlayers[0].name} commence ! 🎲`, "#dfe6e9");
+        // 🗣️ Annonce vocale de la nouvelle lettre
+        setTimeout(() => {
+            speak(`Nouvelle lettre : ${currentLetter} ! À toi ${currentPlayers[0].name} !`);
+        }, 300);
+    }
+
+    function nextPlayer() {
+        if (!roundActive) return;
+
+        let nextIndex = currentPlayerIndex + 1;
+        while (nextIndex < currentPlayers.length && currentPlayers[nextIndex].eliminated) {
+            nextIndex++;
+        }
+
+        if (nextIndex >= currentPlayers.length) {
+            nextIndex = 0;
+            while (nextIndex < currentPlayers.length && currentPlayers[nextIndex].eliminated) {
+                nextIndex++;
+            }
+            if (nextIndex >= currentPlayers.length || currentPlayers.filter(p => !p.eliminated).length <= 1) {
+                endRound();
+                return;
+            }
+        }
+
+        currentPlayerIndex = nextIndex;
+        updateUI();
+        animalInput.value = "";
+        const nextP = currentPlayers[currentPlayerIndex];
+        showFeedback(`🎤 Au tour de ${nextP.emoji} ${nextP.name} ! 🎤`, "#dfe6e9");
+        // 🗣️ Annonce vocale du joueur suivant
+        speak(`À toi ${nextP.name} !`);
+    }
+
+    function eliminateCurrentPlayer() {
+        if (!roundActive) return;
+        const player = currentPlayers[currentPlayerIndex];
+        if (!player || player.eliminated) return;
+
+        player.eliminated = true;
+        // Note: playFunnyWrongSound() est déjà appelé en amont par checkAnswerWithText/skipTurn
+
+        const remainingPlayers = currentPlayers.filter(p => !p.eliminated);
+
+        if (remainingPlayers.length === 1) {
+            endRoundWithWinner(remainingPlayers[0]);
+        } else if (remainingPlayers.length === 0) {
+            endRoundWithNoWinner();
+        } else {
+            nextPlayer();
+        }
+
+        updateUI();
+    }
+
+    function endRoundWithWinner(winner) {
+        if (!roundActive) return;
+        roundActive = false;
+
+        const originalPlayer = PLAYERS.find(p => p.name === winner.name);
+        if (originalPlayer) originalPlayer.score += 1;
+
+        // 🎵 Mélodie de victoire (350ms) puis 🗣️ annonce vocale
+        playFunnyMelody();
+        createConfetti();
+
+        showFeedback(`🏆🎉 BRAVO ${winner.emoji} ${winner.name} GAGNE ! +1 point ! 🎉🏆`, "#C8E6C9");
+        // Annonce vocale après que la mélodie soit terminée
+        setTimeout(() => speak(`Bravo ${winner.name} ! Tu gagnes la manche !`, { pitch: 1.4 }), 400);
+
+        animalInput.disabled = true;
+        answerBtn.disabled = true;
+        skipBtn.disabled = true;
+        micBtn.disabled = true;
+
+        updateUI();
+        nextRoundBtn.classList.remove("hidden");
+    }
+
+    function endRoundWithNoWinner() {
+        roundActive = false;
+        showFeedback(`😵 Personne n'a réussi cette manche ! 😵`, "#FFEAA7");
+        animalInput.disabled = true;
+        answerBtn.disabled = true;
+        skipBtn.disabled = true;
+        micBtn.disabled = true;
+        nextRoundBtn.classList.remove("hidden");
+    }
+
+    function endRound() {
+        if (!roundActive) return;
+        const remaining = currentPlayers.filter(p => !p.eliminated);
+        if (remaining.length === 1) {
+            endRoundWithWinner(remaining[0]);
+        } else {
+            endRoundWithNoWinner();
+        }
+    }
+
+    function skipTurn() {
+        if (!roundActive) return;
+        const currentPlayer = currentPlayers[currentPlayerIndex];
+        showFeedback(`😅 ${currentPlayer.emoji} ${currentPlayer.name} passe ! 😅`, "#FFF3CD");
+        playFunnyWrongSound();
+        setTimeout(() => speak(`Dommage ${currentPlayer.name} !`), 450);
+        // Attendre la fin de l'annonce avant d'éliminer
+        setTimeout(() => eliminateCurrentPlayer(), 1500);
+    }
+
+    function initGame() {
+        // Récupérer les éléments DOM maintenant que l'interface est affichée
+        micBtn = document.getElementById("micBtn");
+        audioStatus = document.getElementById("audioStatus");
+        recognizedTextDiv = document.getElementById("recognizedText");
+        animalInput = document.getElementById("animalInput");
+        answerBtn = document.getElementById("answerBtn");
+        skipBtn = document.getElementById("skipBtn");
+        nextRoundBtn = document.getElementById("nextRoundBtn");
+
+        startNewRound();
+
+        if (micPermissionGranted) {
+            initSpeechRecognition();
+        } else {
+            micBtn.disabled = true;
+        }
+
+        micBtn.addEventListener("click", async () => {
+            if (!roundActive) {
+                showFeedback("⏸️ La manche est terminée, clique sur nouvelle lettre !", "#FFF3CD");
+                return;
+            }
+            if (!micPermissionGranted) {
+                audioStatus.innerHTML = "🚫 Micro non autorisé.";
+                return;
+            }
+            if (recognition && !isRecording) {
+                try {
+                    recognition.start();
+                } catch(e) {
+                    console.error(e);
+                    audioStatus.innerHTML = "❌ Impossible de démarrer. Réessaie dans 1 seconde.";
+                }
+            }
+        });
+
+        answerBtn.addEventListener("click", () => checkAnswerFromInput());
+        skipBtn.addEventListener("click", () => { if (roundActive) skipTurn(); });
+        nextRoundBtn.addEventListener("click", () => startNewRound());
+
+        animalInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter" && roundActive) checkAnswerFromInput();
+        });
+
+        const unlockAudio = () => {
+            initAudio();
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            document.body.removeEventListener('touchstart', unlockAudio);
+            document.body.removeEventListener('click', unlockAudio);
+        };
+        document.body.addEventListener('touchstart', unlockAudio);
+        document.body.addEventListener('click', unlockAudio);
+
+        updateUI();
+    }
+</script>
+</body>
+</html>
