@@ -1,1 +1,1425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#667eea">
+    <title>Champion des Lettres v2 - Avec Voix Rigolote !</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
 
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Comic Neue', 'Comic Sans MS', 'Segoe UI Emoji', 'Poppins', cursive;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            position: absolute;
+            animation: fall 3s linear forwards;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        .game-container {
+            max-width: 700px;
+            width: 100%;
+            background: rgba(255,255,255,0.96);
+            border-radius: 65px;
+            padding: 20px 18px 30px;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        /* ====== ÉCRAN DE PERMISSION AUDIO ====== */
+        .permission-screen {
+            background: linear-gradient(135deg, #ffffff, #f0f3ff);
+            border-radius: 40px;
+            padding: 25px 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+
+        .permission-screen.hidden {
+            display: none;
+        }
+
+        .permission-screen h2 {
+            color: #2c3e66;
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+
+        .permission-screen p {
+            color: #444;
+            font-size: 1rem;
+            margin: 10px 0;
+            line-height: 1.5;
+        }
+
+        .permission-icon {
+            font-size: 4rem;
+            margin: 10px 0;
+            animation: bounce 1s infinite;
+        }
+
+        .btn-permission {
+            background: #00b894;
+            color: white;
+            border: none;
+            border-radius: 60px;
+            padding: 18px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #008f6b;
+            margin: 15px 0;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .btn-permission:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #008f6b;
+        }
+
+        .btn-permission.refuse {
+            background: #95a5a6;
+            box-shadow: 0 6px 0 #7f8c8d;
+        }
+
+        .help-box {
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            border-radius: 15px;
+            padding: 12px;
+            margin: 15px 0;
+            font-size: 0.9rem;
+            color: #856404;
+            text-align: left;
+        }
+
+        .help-box strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 1rem;
+        }
+
+        .help-box ol {
+            padding-left: 20px;
+            margin-top: 8px;
+        }
+
+        .help-box li {
+            margin: 5px 0;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            padding: 8px 15px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .status-indicator.ok {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-indicator.warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-indicator.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* ====== INTERFACE DE JEU ====== */
+        .players-status {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .player-card {
+            background: #2c3e66;
+            border-radius: 50px;
+            padding: 10px 15px;
+            text-align: center;
+            flex: 1;
+            min-width: 80px;
+            transition: all 0.2s;
+        }
+
+        .player-card.active {
+            background: #f9ca24;
+            transform: scale(1.05);
+            box-shadow: 0 0 0 3px white, 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .player-card.eliminated {
+            background: #7f8c8d;
+            opacity: 0.6;
+            filter: grayscale(0.3);
+        }
+
+        .player-card.eliminated .player-name {
+            text-decoration: line-through;
+        }
+
+        .player-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .player-score {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: #F39C12;
+            display: inline-block;
+            padding: 2px 12px;
+            border-radius: 40px;
+            margin-top: 5px;
+            color: #2c3e66;
+        }
+
+        .eliminated-badge {
+            font-size: 0.7rem;
+            background: #e74c3c;
+            border-radius: 20px;
+            padding: 2px 8px;
+            margin-top: 5px;
+            color: white;
+        }
+
+        .game-panel {
+            background: #F0F3FF;
+            border-radius: 55px;
+            padding: 20px 15px;
+            margin: 15px 0;
+            box-shadow: inset 0 1px 6px #ccc, 0 12px 18px rgba(0,0,0,0.1);
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2c3e66;
+            margin-bottom: 10px;
+        }
+
+        .current-letter {
+            font-size: 6rem;
+            font-weight: 900;
+            background: #ff7675;
+            color: white;
+            display: inline-block;
+            width: 150px;
+            padding: 15px;
+            border-radius: 80px;
+            margin: 10px 0;
+            text-shadow: 4px 4px 0 #d63031;
+            box-shadow: 0 8px 0 #b33939;
+        }
+
+        .turn-indicator {
+            background: #f9ca24;
+            border-radius: 50px;
+            padding: 12px;
+            margin: 15px auto;
+            font-size: 1.4rem;
+            font-weight: bold;
+            display: inline-block;
+            width: 80%;
+        }
+
+        /* Zone audio */
+        .audio-section {
+            background: linear-gradient(135deg, #a8e6cf, #d4edda);
+            border-radius: 50px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+
+        .audio-section.disabled {
+            background: linear-gradient(135deg, #ecf0f1, #bdc3c7);
+            opacity: 0.6;
+        }
+
+        .mic-button {
+            background: #e74c3c;
+            border: none;
+            border-radius: 100px;
+            width: 100px;
+            height: 100px;
+            font-size: 3rem;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #c0392b;
+            transition: 0.05s linear;
+            margin: 10px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mic-button:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 3px 0 #c0392b;
+        }
+
+        .mic-button:disabled {
+            background: #95a5a6;
+            box-shadow: 0 8px 0 #7f8c8d;
+            cursor: not-allowed;
+        }
+
+        .mic-button.recording {
+            background: #2ecc71;
+            box-shadow: 0 8px 0 #27ae60;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .audio-status {
+            font-size: 1rem;
+            margin: 10px 0;
+            padding: 8px;
+            border-radius: 40px;
+            background: white;
+        }
+
+        .recognized-text {
+            background: #fff3cd;
+            padding: 12px;
+            border-radius: 50px;
+            margin: 10px 0;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #856404;
+        }
+
+        .answer-input-container {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .answer-input {
+            flex: 2;
+            min-width: 180px;
+            padding: 15px;
+            font-size: 1.1rem;
+            border: 3px solid #6c5ce7;
+            border-radius: 60px;
+            font-family: inherit;
+            text-align: center;
+            background: white;
+        }
+
+        .buttons-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-answer {
+            background: #00b894;
+            color: white;
+            border: none;
+            border-radius: 60px;
+            padding: 12px 20px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #008f6b;
+        }
+
+        .btn-answer:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #008f6b;
+        }
+
+        .btn-skip {
+            background: #e74c3c;
+            box-shadow: 0 5px 0 #c0392b;
+        }
+
+        .feedback-area {
+            background: #dfe6e9;
+            border-radius: 50px;
+            padding: 15px;
+            font-size: 1rem;
+            font-weight: bold;
+            margin-top: 15px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .next-round-btn {
+            background: #6c5ce7;
+            color: white;
+            border: none;
+            border-radius: 60px;
+            padding: 14px 25px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 15px;
+            width: 90%;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #4a3a9e;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @keyframes bounce {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .bounce-effect {
+            animation: bounce 0.3s ease-out;
+        }
+
+        .shake-effect {
+            animation: shakeAnim 0.2s ease-in-out 0s 2;
+        }
+
+        @keyframes shakeAnim {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+            100% { transform: translateX(0); }
+        }
+
+        .mic-info-banner {
+            background: #fff3cd;
+            border-radius: 30px;
+            padding: 10px 15px;
+            margin: 10px 0;
+            font-size: 0.85rem;
+            color: #856404;
+            border: 2px dashed #ffc107;
+        }
+
+        .mic-info-banner.success {
+            background: #d4edda;
+            color: #155724;
+            border-color: #28a745;
+        }
+
+        .mic-info-banner.error {
+            background: #f8d7da;
+            color: #721c24;
+            border-color: #dc3545;
+        }
+
+        @media (max-width: 550px) {
+            .current-letter { font-size: 4rem; width: 110px; }
+            .turn-indicator { font-size: 1rem; }
+            .player-name { font-size: 0.9rem; }
+            .mic-button { width: 80px; height: 80px; font-size: 2.2rem; }
+            .game-container { border-radius: 40px; padding: 15px 12px 20px; }
+            .permission-screen { border-radius: 30px; padding: 20px 15px; }
+            .permission-screen h2 { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container" id="gameApp">
+
+    <!-- ============ ÉCRAN DEMANDE PERMISSION AUDIO ============ -->
+    <div class="permission-screen" id="permissionScreen">
+        <div class="permission-icon">🎤</div>
+        <h2>Autorisation du microphone</h2>
+        <p>Pour jouer avec ta voix, le jeu a besoin d'accéder au microphone de la tablette.</p>
+
+        <div id="contextStatus"></div>
+
+        <button class="btn-permission" id="askPermissionBtn">
+            ✅ AUTORISER LE MICROPHONE
+        </button>
+
+        <button class="btn-permission refuse" id="skipPermissionBtn">
+            ⌨️ Jouer sans micro (clavier seulement)
+        </button>
+
+        <div class="help-box" id="helpBox">
+            <strong>📱 Si le micro ne fonctionne pas sur Android :</strong>
+            <ol>
+                <li>Vérifie que tu utilises <strong>Chrome</strong> (pas Mi Browser)</li>
+                <li>Le fichier doit être ouvert via <strong>https://</strong> ou <strong>localhost</strong> (pas <code>file://</code>)</li>
+                <li>Va dans <strong>Paramètres Android → Applications → Chrome → Autorisations → Microphone : Autoriser</strong></li>
+                <li>Dans Chrome : appuie sur le 🔒 dans la barre d'adresse → Autorisations → Micro : Autoriser</li>
+                <li>Recharge la page après avoir donné la permission</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- ============ INTERFACE DE JEU (cachée au début) ============ -->
+    <div id="gameInterface" class="hidden">
+        <div class="players-status" id="playersStatus"></div>
+
+        <div class="game-panel">
+            <div class="question-text">✨ Quel animal commence par la lettre ✨</div>
+            <div class="current-letter" id="currentLetter">C</div>
+            <div class="turn-indicator" id="turnIndicator">
+                🎤 Au tour de <span id="currentPlayerName">Marlon</span> 🎤
+            </div>
+        </div>
+
+        <!-- Section Audio -->
+        <div class="audio-section" id="audioSection">
+            <div style="font-weight: bold; margin-bottom: 10px;">🎙️ RÉPONSE VOCALE 🎙️</div>
+            <button class="mic-button" id="micBtn">🎤</button>
+            <div class="audio-status" id="audioStatus">🔴 Appuie sur le micro et parle !</div>
+            <div class="recognized-text hidden" id="recognizedText"></div>
+            <div class="mic-info-banner hidden" id="micInfoBanner"></div>
+        </div>
+
+        <!-- Section texte (alternative) -->
+        <div class="answer-input-container">
+            <input type="text" id="animalInput" class="answer-input" placeholder="Ou tape un animal..." autocomplete="off">
+        </div>
+        <div class="buttons-row">
+            <button class="btn-answer" id="answerBtn">✅ RÉPONDRE (texte) ✅</button>
+            <button class="btn-answer btn-skip" id="skipBtn">😅 JE SAIS PAS / PASSE</button>
+        </div>
+
+        <div class="feedback-area" id="feedbackMsg">
+            🎮 Le jeu commence ! À tour de rôle, parlez ou tapez un animal qui commence par la lettre...
+        </div>
+
+        <button class="next-round-btn hidden" id="nextRoundBtn">🔤 NOUVELLE LETTRE - PROCHAINE MANCHE 🔤</button>
+    </div>
+</div>
+
+<script>
+    // ==========================================================
+    // GESTION DE LA PERMISSION AUDIO
+    // ==========================================================
+    let micPermissionGranted = false;
+    let micStream = null; // pour garder le flux audio actif
+
+    const permissionScreen = document.getElementById("permissionScreen");
+    const gameInterface = document.getElementById("gameInterface");
+    const askPermissionBtn = document.getElementById("askPermissionBtn");
+    const skipPermissionBtn = document.getElementById("skipPermissionBtn");
+    const contextStatus = document.getElementById("contextStatus");
+    const micInfoBanner = document.getElementById("micInfoBanner");
+
+    // Vérifier le contexte (HTTPS / file:// / localhost)
+    function checkContext() {
+        const proto = window.location.protocol;
+        const host = window.location.hostname;
+        const isSecure = window.isSecureContext;
+        const isFile = proto === "file:";
+        const isLocalhost = host === "localhost" || host === "127.0.0.1" || host === "";
+
+        let html = "";
+
+        if (isFile) {
+            html = `<div class="status-indicator error">⚠️ Mode fichier local (file://) — Le micro est BLOQUÉ par Android</div>
+                    <div class="help-box" style="margin-top: 10px;">
+                        <strong>💡 Solution pour utiliser le micro :</strong>
+                        Sur Android, ouvre ce fichier via un serveur local. Tu peux :
+                        <ol>
+                            <li>Utiliser l'application <strong>"Termux"</strong> et lancer <code>python -m http.server</code></li>
+                            <li>Ou utiliser <strong>"Simple HTTP Server"</strong> depuis le Play Store</li>
+                            <li>Ou héberger le fichier sur un site comme <strong>GitHub Pages</strong> (gratuit, HTTPS)</li>
+                        </ol>
+                        En attendant, tu peux quand même jouer avec le <strong>clavier</strong> !
+                    </div>`;
+            askPermissionBtn.disabled = true;
+            askPermissionBtn.style.opacity = "0.5";
+            askPermissionBtn.innerHTML = "🚫 Micro indisponible (file://)";
+        } else if (!isSecure && !isLocalhost) {
+            html = `<div class="status-indicator warning">⚠️ Connexion non sécurisée — le micro pourrait ne pas marcher</div>`;
+        } else {
+            html = `<div class="status-indicator ok">✅ Contexte sécurisé détecté — le micro peut être autorisé</div>`;
+        }
+
+        // Vérifier le support de l'API
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            html += `<div class="status-indicator error">❌ Ton navigateur ne supporte pas l'accès au micro</div>`;
+            askPermissionBtn.disabled = true;
+            askPermissionBtn.style.opacity = "0.5";
+        }
+
+        const speechSupported = ('webkitSpeechRecognition' in window) || ('SpeechRecognition' in window);
+        if (!speechSupported) {
+            html += `<div class="status-indicator warning">⚠️ Reconnaissance vocale non supportée — utilise Chrome</div>`;
+        } else {
+            html += `<div class="status-indicator ok">✅ Reconnaissance vocale supportée</div>`;
+        }
+
+        contextStatus.innerHTML = html;
+    }
+
+    // Demander explicitement la permission micro
+    async function requestMicPermission() {
+        try {
+            askPermissionBtn.disabled = true;
+            askPermissionBtn.innerHTML = "⏳ Demande en cours...";
+
+            // Demander l'accès au micro
+            const stream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true
+                }
+            });
+
+            // Permission accordée !
+            micPermissionGranted = true;
+            micStream = stream;
+
+            // On garde le flux ouvert un court instant pour confirmer puis on le ferme
+            // (la reconnaissance vocale gère son propre flux)
+            setTimeout(() => {
+                if (micStream) {
+                    micStream.getTracks().forEach(track => track.stop());
+                    micStream = null;
+                }
+            }, 500);
+
+            askPermissionBtn.innerHTML = "✅ Micro autorisé !";
+            askPermissionBtn.style.background = "#27ae60";
+
+            // Passer au jeu après 1 seconde
+            setTimeout(() => {
+                showGameInterface(true);
+            }, 1000);
+
+        } catch (err) {
+            console.error("Erreur permission micro:", err);
+            askPermissionBtn.disabled = false;
+            askPermissionBtn.innerHTML = "✅ AUTORISER LE MICROPHONE";
+
+            let msg = "";
+            if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+                msg = `<div class="status-indicator error">❌ Tu as refusé l'accès au micro</div>
+                       <p style="font-size:0.9rem; color:#721c24; margin-top:10px;">
+                       Pour autoriser : touche le 🔒 (cadenas) dans la barre d'adresse → Autorisations site → Micro → Autoriser, puis recharge la page.
+                       </p>`;
+            } else if (err.name === "NotFoundError") {
+                msg = `<div class="status-indicator error">❌ Aucun microphone trouvé sur la tablette</div>`;
+            } else if (err.name === "NotReadableError") {
+                msg = `<div class="status-indicator error">❌ Le micro est utilisé par une autre application</div>`;
+            } else if (err.name === "SecurityError") {
+                msg = `<div class="status-indicator error">❌ Erreur sécurité — utilise HTTPS ou localhost</div>`;
+            } else {
+                msg = `<div class="status-indicator error">❌ Erreur: ${err.message || err.name}</div>`;
+            }
+            contextStatus.innerHTML += msg;
+        }
+    }
+
+    function showGameInterface(audioEnabled) {
+        permissionScreen.classList.add("hidden");
+        gameInterface.classList.remove("hidden");
+
+        const audioSection = document.getElementById("audioSection");
+        const micBtn = document.getElementById("micBtn");
+
+        if (!audioEnabled) {
+            audioSection.classList.add("disabled");
+            micBtn.disabled = true;
+            document.getElementById("audioStatus").innerHTML = "⌨️ Mode clavier uniquement — utilise le champ texte ci-dessous";
+            micInfoBanner.classList.remove("hidden");
+            micInfoBanner.classList.add("error");
+            micInfoBanner.innerHTML = "🚫 Reconnaissance vocale désactivée. Tape les réponses au clavier.";
+        } else {
+            micInfoBanner.classList.remove("hidden");
+            micInfoBanner.classList.add("success");
+            micInfoBanner.innerHTML = "✅ Micro prêt ! Appuie sur 🎤 et parle clairement.";
+        }
+
+        // Démarrer le jeu
+        initGame();
+
+        // 🗣️ Annonce vocale de bienvenue
+        setTimeout(() => {
+            speak("Bienvenue dans Champion des Lettres ! Marlon, Telio, Enzo et Lola, êtes-vous prêts ?", { rate: 1.0, pitch: 1.2 });
+        }, 800);
+    }
+
+    // Boutons écran permission
+    askPermissionBtn.addEventListener("click", requestMicPermission);
+    skipPermissionBtn.addEventListener("click", () => {
+        micPermissionGranted = false;
+        showGameInterface(false);
+    });
+
+    // Vérifier le contexte au chargement
+    checkContext();
+
+
+    // ==========================================================
+    // LOGIQUE DU JEU
+    // ==========================================================
+    const PLAYERS = [
+        { name: "Marlon", emoji: "🦁", eliminated: false, score: 0 },
+        { name: "Telio", emoji: "🐒", eliminated: false, score: 0 },
+        { name: "Enzo", emoji: "🚀", eliminated: false, score: 0 },
+        { name: "Lola", emoji: "🌸", eliminated: false, score: 0 }
+    ];
+
+    const ANIMALS_BY_LETTER = {
+        "A": ["Abalone", "Abeille", "Aigle", "Alligator", "Alpaga", "Anaconda", "Antilope", "Araignée", "Autruche"],
+        "B": ["Babouin", "Baleine", "Bélier", "Bison", "Blaireau", "Boeuf", "Bouquetin", "Bourdon", "Brebis", "Buse"],
+        "C": ["Cachalot", "Caméléon", "Canard", "Cerf", "Chat", "Cheval", "Chèvre", "Chien", "Chouette", "Cigogne", "Cochon", "Coyote", "Crapaud"],
+        "D": ["Daim", "Dauphin", "Dindon", "Dodo", "Dragon", "Dromadaire"],
+        "E": ["Écureuil", "Éléphant", "Élan", "Émeu", "Escargot", "Espadon", "Étoile de mer"],
+        "F": ["Faisan", "Faucon", "Flamant", "Fourmi", "Furet"],
+        "G": ["Gazelle", "Girafe", "Gnou", "Goéland", "Grenouille", "Grillon", "Guépard"],
+        "H": ["Hamster", "Hérisson", "Hibou", "Hippocampe", "Hippopotame", "Hyène"],
+        "I": ["Ibis", "Iguane", "Impala"],
+        "J": ["Jaguar", "Jars"],
+        "K": ["Kangourou", "Koala", "Kodkod"],
+        "L": ["Lama", "Lapin", "Léopard", "Lézard", "Licorne", "Lion", "Loup", "Loutre", "Lynx"],
+        "M": ["Macaque", "Mammouth", "Mante", "Méduse", "Milan", "Morse", "Mouche", "Mouflon", "Mouton", "Mulot"],
+        "N": ["Nandou", "Narval", "Nyctale"],
+        "O": ["Ocelot", "Oie", "Oiseau", "Orang-outan", "Orque", "Otarie", "Ours", "Outarde"],
+        "P": ["Panda", "Panthère", "Papillon", "Paon", "Perroquet", "Pigeon", "Pingouin", "Pintade", "Poney", "Poule", "Puma"],
+        "Q": ["Quetzal"],
+        "R": ["Raton laveur", "Renard", "Renne", "Requin", "Rhinocéros", "Rorqual"],
+        "S": ["Salamandre", "Sanglier", "Sauterelle", "Scarabée", "Serpent", "Singe", "Souris"],
+        "T": ["Tapir", "Tarsier", "Taureau", "Tigre", "Tortue", "Toucan", "Truite"],
+        "U": ["Unau"],
+        "V": ["Vache", "Vautour", "Vipère"],
+        "W": ["Wallaby", "Wapiti"],
+        "X": ["Xénope"],
+        "Y": ["Yack"],
+        "Z": ["Zèbre", "Zibeline"]
+    };
+
+    const AVAILABLE_LETTERS = Object.keys(ANIMALS_BY_LETTER).sort();
+
+    let currentLetter = "C";
+    let currentPlayers = [];
+    let currentPlayerIndex = 0;
+    let usedAnimalsThisRound = [];
+    let roundActive = true;
+
+    let recognition = null;
+    let isRecording = false;
+    let audioCtx = null;
+
+    // Éléments DOM (récupérés après affichage)
+    let micBtn, audioStatus, recognizedTextDiv, animalInput, answerBtn, skipBtn, nextRoundBtn;
+
+    function initSpeechRecognition() {
+        if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+            audioStatus.innerHTML = "⚠️ Reconnaissance vocale non supportée. Utilise le clavier !";
+            micBtn.disabled = true;
+            micBtn.style.opacity = "0.5";
+            return false;
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.lang = 'fr-FR';
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 3;
+
+        recognition.onstart = () => {
+            isRecording = true;
+            micBtn.classList.add("recording");
+            audioStatus.innerHTML = "🎙️ ENREGISTREMENT... Parle maintenant ! 🎙️";
+            audioStatus.style.background = "#ffeaa7";
+        };
+
+        recognition.onend = () => {
+            isRecording = false;
+            micBtn.classList.remove("recording");
+            if (!audioStatus.innerHTML.includes("Erreur")) {
+                audioStatus.innerHTML = "🔴 Appuie sur le micro et parle !";
+                audioStatus.style.background = "white";
+            }
+        };
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            const confidence = event.results[0][0].confidence;
+
+            recognizedTextDiv.classList.remove("hidden");
+            recognizedTextDiv.innerHTML = `🎤 Tu as dit : "${transcript}" (confiance: ${Math.round(confidence * 100)}%)`;
+
+            processVoiceAnswer(transcript);
+
+            setTimeout(() => {
+                recognizedTextDiv.classList.add("hidden");
+            }, 3000);
+        };
+
+        recognition.onerror = (event) => {
+            console.error("Erreur reconnaissance:", event.error);
+            let errMsg = "";
+            switch(event.error) {
+                case "not-allowed":
+                case "permission-denied":
+                    errMsg = "❌ Permission micro refusée. Va dans les autorisations du site.";
+                    break;
+                case "no-speech":
+                    errMsg = "🤫 Je n'ai rien entendu. Parle plus fort !";
+                    break;
+                case "audio-capture":
+                    errMsg = "❌ Aucun micro détecté.";
+                    break;
+                case "network":
+                    errMsg = "❌ Erreur réseau (la reconnaissance vocale a besoin d'internet).";
+                    break;
+                case "aborted":
+                    errMsg = "⏸️ Enregistrement annulé.";
+                    break;
+                default:
+                    errMsg = `❌ Erreur: ${event.error}`;
+            }
+            audioStatus.innerHTML = errMsg;
+            audioStatus.style.background = "#FFCDD2";
+            micBtn.classList.remove("recording");
+            isRecording = false;
+            setTimeout(() => {
+                if (!isRecording) {
+                    audioStatus.innerHTML = "🔴 Appuie sur le micro et parle !";
+                    audioStatus.style.background = "white";
+                }
+            }, 2500);
+        };
+
+        return true;
+    }
+
+    function processVoiceAnswer(transcript) {
+        if (!roundActive) {
+            showFeedback("⏸️ La manche est terminée, clique sur nouvelle lettre !", "#FFF3CD");
+            return;
+        }
+
+        let animalName = extractAnimalFromText(transcript);
+
+        if (!animalName) {
+            showFeedback(`❌ Je n'ai pas compris "${transcript}". Dis juste le nom de l'animal !`, "#FFCDD2");
+            playWrongSound();
+            return;
+        }
+
+        animalInput.value = animalName;
+        checkAnswerWithText(animalName);
+    }
+
+    function extractAnimalFromText(text) {
+        let cleaned = text.toLowerCase().trim();
+
+        const commonWords = ["je", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles",
+                             "le", "la", "les", "un", "une", "des", "du", "de", "et", "ou",
+                             "mais", "donc", "car", "pour", "avec", "sans", "dans", "sur", "sous",
+                             "est", "suis", "es", "sont", "était", "étais", "étaient",
+                             "c'est", "dis", "dit", "réponds", "réponse"];
+
+        for (let word of commonWords) {
+            cleaned = cleaned.replace(new RegExp(`\\b${word}\\b`, 'g'), '');
+        }
+
+        cleaned = cleaned.trim().replace(/\s+/g, ' ');
+
+        if (cleaned.length > 0) {
+            cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+        }
+
+        const allAnimals = Object.values(ANIMALS_BY_LETTER).flat();
+        const exactMatch = allAnimals.find(a => a.toLowerCase() === cleaned.toLowerCase());
+        if (exactMatch) return exactMatch;
+
+        for (let animal of allAnimals) {
+            if (cleaned.toLowerCase().includes(animal.toLowerCase())) {
+                return animal;
+            }
+        }
+
+        if (cleaned.length > 2 && cleaned.length < 25) {
+            return cleaned;
+        }
+
+        return null;
+    }
+
+    function checkAnswerWithText(answer) {
+        if (!roundActive) return;
+
+        if (answer === "") {
+            showFeedback("📝 Dis ou tape un nom d'animal ! 📝", "#FFF3CD");
+            return;
+        }
+
+        const currentPlayer = currentPlayers[currentPlayerIndex];
+        const validAnimals = ANIMALS_BY_LETTER[currentLetter] || [];
+        const animalExists = validAnimals.some(a => a.toLowerCase() === answer.toLowerCase());
+        const alreadyUsed = usedAnimalsThisRound.some(a => a.toLowerCase() === answer.toLowerCase());
+
+        if (!animalExists) {
+            showFeedback(`❌ "${answer}" n'est pas un animal qui commence par "${currentLetter}" ! ${currentPlayer.emoji} ${currentPlayer.name} est éliminé ! ❌`, "#FFCDD2");
+            // 🔊 Bruit rigolo (pet ou rot) + annonce vocale
+            playFunnyWrongSound();
+            setTimeout(() => speak(`C'est faux ${currentPlayer.name} !`), 500);
+            eliminateCurrentPlayer();
+        } else if (alreadyUsed) {
+            showFeedback(`🔄 "${answer}" a déjà été donné ! ${currentPlayer.emoji} ${currentPlayer.name} est éliminé ! 🔄`, "#FFCDD2");
+            playFunnyWrongSound();
+            setTimeout(() => speak(`Déjà dit ${currentPlayer.name} ! C'est faux !`), 500);
+            eliminateCurrentPlayer();
+        } else {
+            usedAnimalsThisRound.push(answer);
+            // 🎵 Mélodie rigolote + annonce vocale "C'est bon Telio !"
+            playFunnyMelody();
+            setTimeout(() => speak(`C'est bon ${currentPlayer.name} !`), 400);
+            showFeedback(`✅ BRAVO ${currentPlayer.emoji} ${currentPlayer.name} ! "${answer}" est valide ! ✅`, "#C8E6C9");
+            animalInput.value = "";
+            setTimeout(() => { nextPlayer(); }, 1200);
+        }
+
+        updateUI();
+    }
+
+    function checkAnswerFromInput() {
+        const answer = animalInput.value.trim();
+        if (answer === "") {
+            showFeedback("📝 Tape un nom d'animal ! 📝", "#FFF3CD");
+            return;
+        }
+        const formatted = answer.charAt(0).toUpperCase() + answer.slice(1).toLowerCase();
+        checkAnswerWithText(formatted);
+    }
+
+    function showFeedback(msg, color) {
+        const feedbackDiv = document.getElementById("feedbackMsg");
+        feedbackDiv.innerHTML = msg;
+        feedbackDiv.style.background = color;
+    }
+
+    // ===== SONS =====
+    function initAudio() {
+        if (!audioCtx) {
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            } catch(e) { console.log("Audio non supporté"); }
+        }
+    }
+
+    function playCorrectSound() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = "sine";
+            osc.frequency.value = 880;
+            gain.gain.value = 0.15;
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.25);
+            osc.stop(audioCtx.currentTime + 0.25);
+        } catch(e) {}
+    }
+
+    function playWrongSound() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = "sawtooth";
+            osc.frequency.value = 480;
+            gain.gain.value = 0.12;
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.25);
+            osc.stop(audioCtx.currentTime + 0.25);
+        } catch(e) {}
+    }
+
+    function playWinSound() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            for(let i = 0; i < 3; i++) {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = "sine";
+                osc.frequency.value = 660 + (i * 220);
+                gain.gain.value = 0.1;
+                osc.start(audioCtx.currentTime + (i * 0.15));
+                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.25 + (i * 0.15));
+                osc.stop(audioCtx.currentTime + 0.25 + (i * 0.15));
+            }
+        } catch(e) {}
+    }
+
+    function createConfetti() {
+        for (let i = 0; i < 60; i++) {
+            const conf = document.createElement('div');
+            conf.classList.add('confetti');
+            conf.style.left = Math.random() * 100 + '%';
+            conf.style.width = (Math.random() * 8 + 4) + 'px';
+            conf.style.height = (Math.random() * 8 + 4) + 'px';
+            conf.style.background = `hsl(${Math.random() * 360}, 80%, 60%)`;
+            conf.style.position = 'fixed';
+            conf.style.top = '-10px';
+            conf.style.animation = `fall ${Math.random() * 2 + 2}s linear forwards`;
+            document.body.appendChild(conf);
+            setTimeout(() => conf.remove(), 3000);
+        }
+    }
+
+    // ==========================================================
+    // 🗣️ SYNTHÈSE VOCALE - Annonces personnalisées
+    // ==========================================================
+    let frenchVoice = null;
+
+    function initVoices() {
+        if (!('speechSynthesis' in window)) return;
+        const voices = speechSynthesis.getVoices();
+        // Chercher une voix française (priorité voix femme/enfant)
+        frenchVoice = voices.find(v => v.lang === 'fr-FR' && /female|femme|google|female/i.test(v.name))
+                   || voices.find(v => v.lang === 'fr-FR')
+                   || voices.find(v => v.lang.startsWith('fr'));
+    }
+
+    // Initialiser les voix au chargement (Chrome charge les voix de manière asynchrone)
+    if ('speechSynthesis' in window) {
+        speechSynthesis.onvoiceschanged = initVoices;
+        initVoices();
+    }
+
+    function speak(text, options = {}) {
+        if (!('speechSynthesis' in window)) return;
+        try {
+            // Arrêter toute synthèse en cours
+            speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'fr-FR';
+            if (frenchVoice) utterance.voice = frenchVoice;
+            utterance.rate = options.rate || 1.1;      // Un peu plus rapide pour faire enjoué
+            utterance.pitch = options.pitch || 1.3;    // Voix plus aiguë = plus rigolote
+            utterance.volume = options.volume || 1.0;
+
+            speechSynthesis.speak(utterance);
+        } catch(e) { console.log("Speech error:", e); }
+    }
+
+    // ==========================================================
+    // 🎵 MUSIQUE RIGOLOTE pour bonne réponse
+    // ==========================================================
+    function playFunnyMelody() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            // Petite mélodie joyeuse "ding-ding-ding-DING !" style cartoon
+            const notes = [
+                { freq: 523.25, time: 0,    duration: 0.12 }, // Do
+                { freq: 659.25, time: 0.12, duration: 0.12 }, // Mi
+                { freq: 783.99, time: 0.24, duration: 0.12 }, // Sol
+                { freq: 1046.5, time: 0.36, duration: 0.25 }, // Do aigu (tenu)
+                { freq: 783.99, time: 0.55, duration: 0.10 }, // Sol
+                { freq: 1046.5, time: 0.65, duration: 0.30 }  // Do aigu final
+            ];
+
+            notes.forEach(note => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = "triangle"; // Son plus doux et "cartoon"
+                osc.frequency.value = note.freq;
+
+                const startTime = audioCtx.currentTime + note.time;
+                gain.gain.setValueAtTime(0.0001, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.18, startTime + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, startTime + note.duration);
+
+                osc.start(startTime);
+                osc.stop(startTime + note.duration + 0.05);
+            });
+        } catch(e) { console.log("Melody error:", e); }
+    }
+
+    // ==========================================================
+    // 💨 BRUIT DE PET pour mauvaise réponse
+    // ==========================================================
+    function playFartSound() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            // Bruit "pet" : oscillateur sawtooth à basse fréquence avec modulation
+            const duration = 0.6;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const lfo = audioCtx.createOscillator(); // Modulation pour effet "vibrant"
+            const lfoGain = audioCtx.createGain();
+
+            // Filtre passe-bas pour rendre le son plus "bruyant" et grave
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = "lowpass";
+            filter.frequency.value = 400;
+            filter.Q.value = 8;
+
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + duration);
+
+            // LFO pour faire "trembler" le son (effet pet vibrant)
+            lfo.type = "square";
+            lfo.frequency.value = 18;
+            lfoGain.gain.value = 30;
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc.frequency);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.15, audioCtx.currentTime + 0.3);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+
+            lfo.start();
+            osc.start();
+            lfo.stop(audioCtx.currentTime + duration);
+            osc.stop(audioCtx.currentTime + duration);
+        } catch(e) { console.log("Fart error:", e); }
+    }
+
+    // ==========================================================
+    // 🥴 BRUIT DE ROT (alternative aléatoire au pet)
+    // ==========================================================
+    function playBurpSound() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const duration = 0.5;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const filter = audioCtx.createBiquadFilter();
+
+            filter.type = "lowpass";
+            filter.frequency.value = 600;
+            filter.Q.value = 5;
+
+            osc.type = "sawtooth";
+            // Le rot : descente rapide puis remontée légère
+            osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.15);
+            osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.35);
+            osc.frequency.exponentialRampToValueAtTime(60, audioCtx.currentTime + duration);
+
+            // Modulation pour le "tremblement" du rot
+            const lfo = audioCtx.createOscillator();
+            const lfoGain = audioCtx.createGain();
+            lfo.type = "sine";
+            lfo.frequency.value = 12;
+            lfoGain.gain.value = 20;
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc.frequency);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.3, audioCtx.currentTime + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+
+            lfo.start();
+            osc.start();
+            lfo.stop(audioCtx.currentTime + duration);
+            osc.stop(audioCtx.currentTime + duration);
+        } catch(e) { console.log("Burp error:", e); }
+    }
+
+    // Choisir aléatoirement entre pet et rot pour varier
+    function playFunnyWrongSound() {
+        if (Math.random() < 0.5) {
+            playFartSound();
+        } else {
+            playBurpSound();
+        }
+    }
+
+    function updateUI() {
+        const container = document.getElementById("playersStatus");
+        container.innerHTML = "";
+        PLAYERS.forEach(player => {
+            const card = document.createElement("div");
+            card.className = `player-card ${player.eliminated ? 'eliminated' : ''}`;
+            if (!player.eliminated && roundActive && currentPlayers.find(p => p.name === player.name && !p.eliminated) && currentPlayers[currentPlayerIndex]?.name === player.name) {
+                card.classList.add("active");
+            }
+            card.innerHTML = `
+                <div class="player-name">
+                    <span>${player.emoji}</span> ${player.name}
+                </div>
+                <div class="player-score">${player.score}</div>
+                ${player.eliminated ? '<div class="eliminated-badge">❌ Éliminé</div>' : ''}
+            `;
+            container.appendChild(card);
+        });
+
+        document.getElementById("currentLetter").innerText = currentLetter;
+        if (roundActive && currentPlayers[currentPlayerIndex]) {
+            document.getElementById("currentPlayerName").innerHTML = `${currentPlayers[currentPlayerIndex].emoji} ${currentPlayers[currentPlayerIndex].name}`;
+        }
+    }
+
+    function startNewRound() {
+        currentPlayers = PLAYERS.map(p => ({ ...p, eliminated: false }));
+        currentPlayerIndex = 0;
+        usedAnimalsThisRound = [];
+        roundActive = true;
+
+        const randomIndex = Math.floor(Math.random() * AVAILABLE_LETTERS.length);
+        currentLetter = AVAILABLE_LETTERS[randomIndex];
+
+        while (!ANIMALS_BY_LETTER[currentLetter] || ANIMALS_BY_LETTER[currentLetter].length === 0) {
+            const newIndex = Math.floor(Math.random() * AVAILABLE_LETTERS.length);
+            currentLetter = AVAILABLE_LETTERS[newIndex];
+        }
+
+        nextRoundBtn.classList.add("hidden");
+        animalInput.disabled = false;
+        answerBtn.disabled = false;
+        skipBtn.disabled = false;
+        if (micPermissionGranted) micBtn.disabled = false;
+        animalInput.value = "";
+
+        updateUI();
+        showFeedback(`🎲 NOUVELLE LETTRE : "${currentLetter}" ! ${currentPlayers[0].name} commence ! 🎲`, "#dfe6e9");
+        // 🗣️ Annonce vocale de la nouvelle lettre
+        setTimeout(() => {
+            speak(`Nouvelle lettre : ${currentLetter} ! À toi ${currentPlayers[0].name} !`);
+        }, 300);
+    }
+
+    function nextPlayer() {
+        if (!roundActive) return;
+
+        let nextIndex = currentPlayerIndex + 1;
+        while (nextIndex < currentPlayers.length && currentPlayers[nextIndex].eliminated) {
+            nextIndex++;
+        }
+
+        if (nextIndex >= currentPlayers.length) {
+            nextIndex = 0;
+            while (nextIndex < currentPlayers.length && currentPlayers[nextIndex].eliminated) {
+                nextIndex++;
+            }
+            if (nextIndex >= currentPlayers.length || currentPlayers.filter(p => !p.eliminated).length <= 1) {
+                endRound();
+                return;
+            }
+        }
+
+        currentPlayerIndex = nextIndex;
+        updateUI();
+        animalInput.value = "";
+        const nextP = currentPlayers[currentPlayerIndex];
+        showFeedback(`🎤 Au tour de ${nextP.emoji} ${nextP.name} ! 🎤`, "#dfe6e9");
+        // 🗣️ Annonce vocale du joueur suivant
+        speak(`À toi ${nextP.name} !`);
+    }
+
+    function eliminateCurrentPlayer() {
+        if (!roundActive) return;
+        const player = currentPlayers[currentPlayerIndex];
+        if (!player || player.eliminated) return;
+
+        player.eliminated = true;
+        playWrongSound();
+
+        const remainingPlayers = currentPlayers.filter(p => !p.eliminated);
+
+        if (remainingPlayers.length === 1) {
+            endRoundWithWinner(remainingPlayers[0]);
+        } else if (remainingPlayers.length === 0) {
+            endRoundWithNoWinner();
+        } else {
+            nextPlayer();
+        }
+
+        updateUI();
+    }
+
+    function endRoundWithWinner(winner) {
+        if (!roundActive) return;
+        roundActive = false;
+
+        const originalPlayer = PLAYERS.find(p => p.name === winner.name);
+        if (originalPlayer) originalPlayer.score += 1;
+
+        playWinSound();
+        playFunnyMelody(); // 🎵 mélodie rigolote en plus
+        createConfetti();
+
+        showFeedback(`🏆🎉 BRAVO ${winner.emoji} ${winner.name} GAGNE ! +1 point ! 🎉🏆`, "#C8E6C9");
+        // 🗣️ Annonce vocale enthousiaste
+        setTimeout(() => speak(`Bravo ${winner.name} ! Tu gagnes la manche !`), 600);
+
+        animalInput.disabled = true;
+        answerBtn.disabled = true;
+        skipBtn.disabled = true;
+        micBtn.disabled = true;
+
+        updateUI();
+        nextRoundBtn.classList.remove("hidden");
+    }
+
+    function endRoundWithNoWinner() {
+        roundActive = false;
+        showFeedback(`😵 Personne n'a réussi cette manche ! 😵`, "#FFEAA7");
+        animalInput.disabled = true;
+        answerBtn.disabled = true;
+        skipBtn.disabled = true;
+        micBtn.disabled = true;
+        nextRoundBtn.classList.remove("hidden");
+    }
+
+    function endRound() {
+        if (!roundActive) return;
+        const remaining = currentPlayers.filter(p => !p.eliminated);
+        if (remaining.length === 1) {
+            endRoundWithWinner(remaining[0]);
+        } else {
+            endRoundWithNoWinner();
+        }
+    }
+
+    function skipTurn() {
+        if (!roundActive) return;
+        const currentPlayer = currentPlayers[currentPlayerIndex];
+        showFeedback(`😅 ${currentPlayer.emoji} ${currentPlayer.name} passe ! 😅`, "#FFF3CD");
+        playFunnyWrongSound();
+        setTimeout(() => speak(`Dommage ${currentPlayer.name} !`), 400);
+        eliminateCurrentPlayer();
+    }
+
+    function initGame() {
+        // Récupérer les éléments DOM maintenant que l'interface est affichée
+        micBtn = document.getElementById("micBtn");
+        audioStatus = document.getElementById("audioStatus");
+        recognizedTextDiv = document.getElementById("recognizedText");
+        animalInput = document.getElementById("animalInput");
+        answerBtn = document.getElementById("answerBtn");
+        skipBtn = document.getElementById("skipBtn");
+        nextRoundBtn = document.getElementById("nextRoundBtn");
+
+        startNewRound();
+
+        if (micPermissionGranted) {
+            initSpeechRecognition();
+        } else {
+            micBtn.disabled = true;
+        }
+
+        micBtn.addEventListener("click", async () => {
+            if (!roundActive) {
+                showFeedback("⏸️ La manche est terminée, clique sur nouvelle lettre !", "#FFF3CD");
+                return;
+            }
+            if (!micPermissionGranted) {
+                audioStatus.innerHTML = "🚫 Micro non autorisé.";
+                return;
+            }
+            if (recognition && !isRecording) {
+                try {
+                    recognition.start();
+                } catch(e) {
+                    console.error(e);
+                    audioStatus.innerHTML = "❌ Impossible de démarrer. Réessaie dans 1 seconde.";
+                }
+            }
+        });
+
+        answerBtn.addEventListener("click", () => checkAnswerFromInput());
+        skipBtn.addEventListener("click", () => { if (roundActive) skipTurn(); });
+        nextRoundBtn.addEventListener("click", () => startNewRound());
+
+        animalInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter" && roundActive) checkAnswerFromInput();
+        });
+
+        const unlockAudio = () => {
+            initAudio();
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            document.body.removeEventListener('touchstart', unlockAudio);
+            document.body.removeEventListener('click', unlockAudio);
+        };
+        document.body.addEventListener('touchstart', unlockAudio);
+        document.body.addEventListener('click', unlockAudio);
+
+        updateUI();
+    }
+</script>
+</body>
+</html>
